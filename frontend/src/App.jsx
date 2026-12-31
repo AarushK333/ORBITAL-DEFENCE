@@ -1,0 +1,614 @@
+
+import { useState, useEffect, useCallback, useRef } from "react";
+
+import "./App.css";
+import { Canvas } from "@react-three/fiber";
+import Earth from "./Earth";
+import CollisionAnalysis from "./CollisionAnalysis";
+import AvoidanceSimulation from "./AvoidanceSimulation";
+import EmergencyEventLog from "./EmergencyEventLog";
+import { fetchISSData } from "./realSatelliteData";
+import { calculateISSPosition } from "./issPosition";
+import {
+  connectSerialAlert,
+  syncHighRiskHardware,
+} from "./hardwareAlert";
+
+function App() {
+  const [selectedSatellite, setSelectedSatellite] = useState(null);
+  const [activeManeuver, setActiveManeuver] = useState(null);
+  const [earthMode, setEarthMode] = useState("DEMO");
+
+  const [highRiskCount, setHighRiskCount] = useState(0);
+  const [highRiskSatellites, setHighRiskSatellites] = useState([]);
+  const [spawnedHighRisk, setSpawnedHighRisk] = useState(false);
+  const [alertMuted, setAlertMuted] = useState(false);
+  const [hardwareConnected, setHardwareConnected] = useState(false);
+  const [hardwareError, setHardwareError] = useState(null);
+
+  // EMERGENCY EVENT LOG
+  const [riskEvents, setRiskEvents] = useState([]);
+  const previousRiskState = useRef(false);
+
+  // ISS DATA
+  const [issData, setIssData] = useState(null);
+  const [issLoading, setIssLoading] = useState(true);
+  const [issError, setIssError] = useState(null);
+  const [issPosition, setIssPosition] = useState(null);
+  const [positionError, setPositionError] = useState(null);
+
+  const highRiskAlert = highRiskCount > 0;
+
+  // FETCH ISS DATA
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadISSData() {
+      try {
+        setIssLoading(true);
+        setIssError(null);
+
+        const data = await fetchISSData();
+
+        if (isMounted) {
+          setIssData(data);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setIssError(error.message);
+        }
+      } finally {
+        if (isMounted) {
+          setIssLoading(false);
+        }
+      }
+    }
+
+    loadISSData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // CALCULATE ISS POSITION
+  useEffect(() => {
+    if (!issData?.omm) return;
+
+    function updateISSPosition() {
+      try {
+        const position = calculateISSPosition(issData.omm);
+
+        setIssPosition(position);
+        setPositionError(null);
+      } catch (error) {
+        console.error("ISS Position Error:", error);
+        setPositionError(error.message);
+      }
+    }
+
+    updateISSPosition();
+
+    const interval = setInterval(updateISSPosition, 1000);
+
+    return () => clearInterval(interval);
+  }, [issData]);
+
+  // SHORTCUT: SHIFT + H OR ALT + H
+  // TO SPAWN/CLEAR A SIMULATED HIGH-RISK ALERT
+  useEffect(() => {
+    function handleKeyDown(event) {
+      const target = event.target;
+
+      const isTyping =
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (isTyping) return;
+
+      const key = event.key.toLowerCase();
+
+      if (key === "h" && (event.shiftKey || event.altKey)) {
+        event.preventDefault();
+        setSpawnedHighRisk((prev) => !prev);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // SYNC BUZZER + LED WITH HIGH-RISK STATE
+  useEffect(() => {
+    syncHighRiskHardware(highRiskAlert, alertMuted).catch((error) => {
+      console.error("Hardware alert error:", error);
+      setHardwareError(error.message);
+    });
+  }, [highRiskAlert, alertMuted]);
+
+  // COLLISION RISK CHANGE + EMERGENCY EVENT LOG
+  const handleRiskChange = useCallback((data) => {
+    const count = data.highRiskCount;
+
+    setHighRiskCount(count);
+
+    const satellites = data.highRiskSatellites || [];
+
+    setHighRiskSatellites(satellites);
+
+    const currentlyHighRisk = data.hasHighRisk;
+
+    // Record an event only when the overall risk state changes
+    if (currentlyHighRisk !== previousRiskState.current) {
+      previousRiskState.current = currentlyHighRisk;
+
+      const isManualEvent = satellites.includes("SIMULATED-SPAWN");
+      const timestamp = new Date().toLocaleTimeString();
+
+      const event = currentlyHighRisk
+        ? {
+            id: `${Date.now()}-HIGH`,
+            time: timestamp,
+            type: "HIGH RISK DETECTED",
+            level: "HIGH",
+            details: isManualEvent
+              ? `Manually triggered emergency event. Affected objects: ${satellites.join(", ")}`
+              : `Collision risk detected. Affected satellites: ${satellites.join(", ")}`,
+          }
+        : {
+            id: `${Date.now()}-NORMAL`,
+            time: timestamp,
+            type: "SYSTEM NORMAL",
+            level: "NORMAL",
+            details:
+              "High-risk condition has cleared. Orbital monitoring continues.",
+          };
+
+      setRiskEvents((previous) =>
+        [event, ...previous].slice(0, 30)
+      );
+    }
+  }, []);
+
+  // CONNECT ARDUINO HARDWARE
+  async function handleConnectHardware() {
+    try {
+      setHardwareError(null);
+
+      await connectSerialAlert();
+
+      setHardwareConnected(true);
+    } catch (error) {
+      setHardwareError(error.message);
+    }
+  }
+
+  // SATELLITE DATABASE
+  const satelliteDatabase = {
+    "ORBIT-01": {
+      altitude: "550 km",
+      velocity: "7.60 km/s",
+      inclination: "53°",
+      mission: "Earth Observation",
+    },
+    "ORBIT-02": {
+      altitude: "800 km",
+      velocity: "7.45 km/s",
+      inclination: "70°",
+      mission: "Communication",
+    },
+    "ORBIT-03": {
+      altitude: "1200 km",
+      velocity: "7.25 km/s",
+      inclination: "98°",
+      mission: "Scientific Research",
+    },
+  };
+
+  return (
+    <div className="app">
+      {/* TOP NAVIGATION */}
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-icon">◎</div>
+
+          <div>
+            <h1>ORBITAL DEFENCE</h1>
+            <span>SPACE SITUATIONAL AWARENESS SYSTEM</span>
+          </div>
+        </div>
+
+        <div className="system-status">
+          <span className="status-dot"></span>
+          SYSTEM OPERATIONAL
+        </div>
+
+        <div className="top-right">MISSION CONTROL</div>
+      </header>
+
+      {/* MAIN DASHBOARD */}
+      <main className="dashboard">
+        {/* LEFT SIDEBAR */}
+        <aside className="sidebar">
+          <p className="section-label">MAIN SYSTEMS</p>
+
+          <div className="nav-item active">◉ Overview</div>
+          <div className="nav-item">◎ Earth Monitor</div>
+          <div className="nav-item">✦ Satellite Tracking</div>
+          <div className="nav-item">◇ Space Debris</div>
+          <div className="nav-item">⚠ Collision Analysis</div>
+          <div className="nav-item">⌁ Mission Planning</div>
+
+          <div className="sidebar-bottom">
+            <p className="section-label">SYSTEM</p>
+            <div className="nav-item">⚙ Settings</div>
+            <div className="nav-item">ⓘ About Project</div>
+          </div>
+        </aside>
+
+        {/* MAIN CONTENT */}
+        <section className="main-content">
+          <div className="page-heading">
+            <div>
+              <p className="eyebrow">GLOBAL SPACE SURVEILLANCE</p>
+              <h2>Mission Overview</h2>
+              <p className="subtitle">
+                Monitoring Earth's orbital environment
+              </p>
+            </div>
+
+            <div className="earth-mode-controls">
+              <button
+                className={`mode-btn ${hardwareConnected ? "active" : ""}`}
+                onClick={handleConnectHardware}
+                disabled={hardwareConnected}
+              >
+                {hardwareConnected
+                  ? "BUZZER/LED CONNECTED"
+                  : "CONNECT BUZZER/LED"}
+              </button>
+
+              <button
+                className={`mode-btn ${alertMuted ? "active" : ""}`}
+                onClick={() => setAlertMuted((prev) => !prev)}
+              >
+                {alertMuted ? "UNMUTE ALARM" : "MUTE ALARM"}
+              </button>
+
+              <div className={`live-indicator ${highRiskAlert ? "high-risk-active" : ""}`}>
+  <span className="status-dot"></span>
+
+  {highRiskAlert
+    ? `HIGH RISK (${highRiskCount})`
+    : "LIVE MONITORING"}
+</div>
+            </div>
+          </div>
+
+          {hardwareError && (
+            <p className="subtitle">
+              Hardware Error: {hardwareError}
+            </p>
+          )}
+
+          {/* DASHBOARD HIGH-RISK ALERT */}
+          {highRiskAlert ? (
+            <div className="dashboard-risk-alert">
+              <div className="dashboard-risk-icon">⚠</div>
+
+              <div className="dashboard-risk-content">
+                <h3>HIGH RISK COLLISION ALERT</h3>
+
+                <p>
+                  {highRiskCount} high-risk encounter(s) currently detected.
+                </p>
+
+                <p>
+                  Affected Satellites:{" "}
+                  {highRiskSatellites
+                    .filter((name) => name !== "SIMULATED-SPAWN")
+                    .join(", ") || "Simulation alert active"}
+                </p>
+
+                {spawnedHighRisk && (
+                  <strong>
+                    MANUAL EMERGENCY SIMULATION ACTIVE
+                  </strong>
+                )}
+              </div>
+
+              <div className="dashboard-risk-status">
+                ALERT ACTIVE
+              </div>
+            </div>
+          ) : (
+            <div className="dashboard-risk-normal">
+              <span>●</span>
+              NO HIGH-RISK ENCOUNTERS — SYSTEM MONITORING
+            </div>
+          )}
+
+          {/* STATISTICS */}
+          <div className="stats-grid">
+            <div className="stat-card">
+              <span>TRACKED OBJECTS</span>
+              <strong>--</strong>
+              <small>Awaiting data connection</small>
+            </div>
+
+            <div className="stat-card">
+              <span>ACTIVE SATELLITES</span>
+              <strong>--</strong>
+              <small>Awaiting data connection</small>
+            </div>
+
+            <div className="stat-card">
+              <span>DEBRIS OBJECTS</span>
+              <strong>--</strong>
+              <small>Awaiting data connection</small>
+            </div>
+
+            <div className="stat-card">
+              <span>COLLISION ALERTS</span>
+              <strong>{highRiskCount}</strong>
+
+              <small>
+                {spawnedHighRisk
+                  ? "Simulated high-risk spawned"
+                  : highRiskAlert
+                    ? "High-risk encounter active"
+                    : "No high-risk alerts"}
+              </small>
+            </div>
+          </div>
+
+          {/* EARTH VIEW */}
+          <div className="earth-panel">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">
+                  THREE-DIMENSIONAL VISUALIZATION
+                </p>
+
+                <h3>Earth Orbital Monitor</h3>
+              </div>
+
+              <div className="earth-mode-controls">
+                <button
+                  className={
+                    earthMode === "DEMO"
+                      ? "mode-btn active"
+                      : "mode-btn"
+                  }
+                  onClick={() => setEarthMode("DEMO")}
+                >
+                  DEMO MODE
+                </button>
+
+                <button
+                  className={
+                    earthMode === "REAL-TIME"
+                      ? "mode-btn active"
+                      : "mode-btn"
+                  }
+                  onClick={() => setEarthMode("REAL-TIME")}
+                >
+                  REAL-TIME
+                </button>
+              </div>
+            </div>
+
+            {/* 3D EARTH VIEWER */}
+            <div className="earth-viewer">
+              <Canvas
+                camera={{ position: [0, 0, 6], fov: 45 }}
+                dpr={[1, 1.5]}
+              >
+                <Earth
+                  onSelect={setSelectedSatellite}
+                  activeManeuver={activeManeuver}
+                  issPosition={issPosition}
+                  earthRotation={issPosition?.gmst ?? 0}
+                  earthMode={earthMode}
+                  issOmm={issData?.omm}
+                />
+              </Canvas>
+            </div>
+
+            {/* LIVE ISS TRACKING */}
+            <div className="iss-panel">
+              <h3>LIVE ISS TRACKING</h3>
+
+              {issLoading && (
+                <p>Retrieving ISS orbital data...</p>
+              )}
+
+              {issError && (
+                <p>ISS Data Unavailable: {issError}</p>
+              )}
+
+              {issData && (
+                <>
+                  <h2>{issData.name}</h2>
+
+                  <p>NORAD ID: {issData.noradId}</p>
+                  <p>
+                    Inclination:{" "}
+                    {Number(issData.inclination).toFixed(2)}°
+                  </p>
+                  <p>Eccentricity: {issData.eccentricity}</p>
+                  <p>Mean Motion: {issData.meanMotion} rev/day</p>
+                  <p>Orbital Epoch: {issData.epoch}</p>
+                  <p>Data Source: {issData.source}</p>
+                  <p>Status: {issData.status}</p>
+
+                  {positionError && (
+                    <p>
+                      Position Calculation Error: {positionError}
+                    </p>
+                  )}
+
+                  {issPosition && (
+                    <div className="iss-position">
+                      <h3>CALCULATED ISS POSITION</h3>
+
+                      <p>
+                        Latitude: {issPosition.latitude.toFixed(4)}°
+                      </p>
+
+                      <p>
+                        Longitude: {issPosition.longitude.toFixed(4)}°
+                      </p>
+
+                      <p>
+                        Altitude: {issPosition.altitude.toFixed(2)} km
+                      </p>
+
+                      <p>
+                        Orbital Velocity:{" "}
+                        {issPosition.velocity.toFixed(3)} km/s
+                      </p>
+
+                      <p>
+                        Last Calculation: {issPosition.calculatedAt}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* SELECTED SATELLITE */}
+            {selectedSatellite && (
+              <div className="satellite-info">
+                <h3>SELECTED SATELLITE</h3>
+                <h2>{selectedSatellite}</h2>
+
+                <div className="satellite-details">
+                  <p>
+                    Altitude:{" "}
+                    {satelliteDatabase[selectedSatellite]?.altitude ?? "N/A"}
+                  </p>
+
+                  <p>
+                    Velocity:{" "}
+                    {satelliteDatabase[selectedSatellite]?.velocity ?? "N/A"}
+                  </p>
+
+                  <p>
+                    Inclination:{" "}
+                    {satelliteDatabase[selectedSatellite]?.inclination ?? "N/A"}
+                  </p>
+
+                  <p>
+                    Mission:{" "}
+                    {satelliteDatabase[selectedSatellite]?.mission ?? "N/A"}
+                  </p>
+
+                  <p>
+                    Status:{" "}
+                    {activeManeuver?.satellite === selectedSatellite
+                      ? "Avoidance Manoeuvre Applied"
+                      : "Active Simulation"}
+                  </p>
+
+                  <p>Tracking: Orbital Monitoring</p>
+
+                  {activeManeuver?.satellite === selectedSatellite && (
+                    <div className="maneuver-info">
+                      <h4>AVOIDANCE MANOEUVRE DATA</h4>
+
+                      <p>Manoeuvre Status: Successfully Applied</p>
+
+                      <p>
+                        Separation Before:{" "}
+                        {activeManeuver.separationBefore} model units
+                      </p>
+
+                      <p>
+                        Separation After:{" "}
+                        {activeManeuver.separationAfter} model units
+                      </p>
+
+                      <p>
+                        Separation Improvement:{" "}
+                        {(
+                          activeManeuver.separationAfter -
+                          activeManeuver.separationBefore
+                        ).toFixed(2)}{" "}
+                        model units
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <button onClick={() => setSelectedSatellite(null)}>
+                  Clear Selection
+                </button>
+              </div>
+            )}
+
+            {/* DEBRIS INFORMATION */}
+            <div className="debris-info">
+              <h3>SPACE DEBRIS MONITOR</h3>
+              <h2>06 TRACKED OBJECTS</h2>
+              <p>Tracking Status: Active Simulation</p>
+              <p>Object Type: Orbital Debris</p>
+              <p>Data Source: Simulated Environment</p>
+            </div>
+
+            {/* EARTH FOOTER */}
+            <div className="earth-footer">
+              <span>VIEW: GLOBAL</span>
+              <span>MODE: SIMULATION</span>
+              <span>DATA: NOT CONNECTED</span>
+            </div>
+          </div>
+
+          {/* BOTTOM PANELS */}
+          <div className="bottom-grid">
+            {/* COLLISION RISK ASSESSMENT */}
+            <div className="info-panel">
+              <h3>Collision Risk Assessment</h3>
+              <p>Waiting for orbital data and analysis.</p>
+
+              <CollisionAnalysis
+                activeManeuver={activeManeuver}
+                onRiskChange={handleRiskChange}
+                spawnedHighRisk={spawnedHighRisk}
+              />
+
+              <AvoidanceSimulation
+                setActiveManeuver={setActiveManeuver}
+              />
+            </div>
+
+            {/* MISSION PLANNING */}
+            <div className="info-panel">
+              <h3>Mission Planning</h3>
+              <p>Mission simulation module not initialized.</p>
+            </div>
+
+            {/* EMERGENCY EVENT LOG */}
+            <EmergencyEventLog events={riskEvents} />
+          </div>
+        </section>
+      </main>
+
+      {/* FOOTER */}
+      <footer className="footer">
+        ORBITAL DEFENCE © 2026
+
+        <span>
+          SCIENTIFIC SIMULATION • NOT OPERATIONAL SPACE CONTROL
+        </span>
+      </footer>
+    </div>
+  );
+}
+
+export default App;
