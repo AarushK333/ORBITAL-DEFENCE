@@ -45,6 +45,8 @@ function App() {
   const [hardwareError, setHardwareError] = useState(null);
   const [realAssessmentHighRisk, setRealAssessmentHighRisk] = useState(false);
   const [realAssessmentNotification, setRealAssessmentNotification] = useState(null);
+  const [activeNav, setActiveNav] = useState("overview");
+  const [openUtilityPanel, setOpenUtilityPanel] = useState(null);
 
   // EMERGENCY EVENT LOG
   const [riskEvents, setRiskEvents] = useState([]);
@@ -450,6 +452,17 @@ function App() {
     setEarthMode(nextMode === "REAL" ? "REAL-TIME" : "DEMO");
   }
 
+  function navigateToSection(sectionId, navKey) {
+    setOpenUtilityPanel(null);
+    setActiveNav(navKey);
+    window.requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }
+
   // CONNECT ARDUINO HARDWARE
   async function handleConnectHardware() {
     try {
@@ -512,22 +525,22 @@ function App() {
         <aside className="sidebar">
           <p className="section-label">MAIN SYSTEMS</p>
 
-          <div className="nav-item active">◉ Overview</div>
-          <div className="nav-item">◎ Earth Monitor</div>
-          <div className="nav-item">✦ Satellite Tracking</div>
-          <div className="nav-item">◇ Space Debris</div>
-          <div className="nav-item">⚠ Collision Analysis</div>
-          <div className="nav-item">⌁ Mission Planning</div>
+          <button type="button" className={`nav-item ${activeNav === "overview" ? "active" : ""}`} onClick={() => navigateToSection("overview-section", "overview")}>◉ Overview</button>
+          <button type="button" className={`nav-item ${activeNav === "earth" ? "active" : ""}`} onClick={() => navigateToSection("earth-monitor-section", "earth")}>◎ Earth Monitor</button>
+          <button type="button" className={`nav-item ${activeNav === "satellites" ? "active" : ""}`} onClick={() => navigateToSection("satellite-tracking-section", "satellites")}>✦ Satellite Tracking</button>
+          <button type="button" className={`nav-item ${activeNav === "debris" ? "active" : ""}`} onClick={() => navigateToSection("space-debris-section", "debris")}>◇ Space Debris</button>
+          <button type="button" className={`nav-item ${activeNav === "collision" ? "active" : ""}`} onClick={() => navigateToSection("collision-analysis-section", "collision")}>⚠ Collision Analysis</button>
+          <button type="button" className={`nav-item ${activeNav === "mission" ? "active" : ""}`} onClick={() => navigateToSection("mission-planning-section", "mission")}>⌁ Mission Planning</button>
 
           <div className="sidebar-bottom">
             <p className="section-label">SYSTEM</p>
-            <div className="nav-item">⚙ Settings</div>
-            <div className="nav-item">ⓘ About Project</div>
+            <button type="button" className={`nav-item ${openUtilityPanel === "settings" ? "active" : ""}`} onClick={() => setOpenUtilityPanel("settings")}>⚙ Settings</button>
+            <button type="button" className={`nav-item ${openUtilityPanel === "about" ? "active" : ""}`} onClick={() => setOpenUtilityPanel("about")}>ⓘ About Project</button>
           </div>
         </aside>
 
         {/* MAIN CONTENT */}
-        <section className="main-content">
+        <section className="main-content" id="overview-section">
           <div className="page-heading">
             <div>
               <p className="eyebrow">GLOBAL SPACE SURVEILLANCE</p>
@@ -634,7 +647,7 @@ function App() {
           </div>
 
           {/* EARTH VIEW */}
-          <div className="earth-panel">
+          <div className="earth-panel" id="earth-monitor-section">
             <div className="panel-heading">
               <div>
                 <p className="eyebrow">
@@ -741,6 +754,7 @@ function App() {
               )}
             </div>
 
+            <div id="satellite-tracking-section" className="sidebar-anchor">
             <SatelliteIntelligence
               satellites={trackedSatellites}
               positions={trackedPositions}
@@ -749,7 +763,9 @@ function App() {
               selectedId={selectedTrackedSatelliteId}
               onSelect={setSelectedTrackedSatelliteId}
             />
+            </div>
 
+            <div id="space-debris-section" className="sidebar-anchor">
             <RealDebrisMonitor
               totalCount={trackedDebris.length}
               displayedCount={trackedDebrisPositions.length}
@@ -757,7 +773,9 @@ function App() {
               loading={trackedDebrisLoading}
               errors={trackedDebrisErrors}
             />
+            </div>
 
+            <div id="collision-analysis-section" className="sidebar-anchor">
             <RealCollisionAssessment
               satellites={trackedSatellites}
               debris={trackedDebrisDisplay}
@@ -771,6 +789,7 @@ function App() {
                 setRealAssessmentNotification(isHigh ? report : null);
               }}
             />
+            </div>
             </>
             )}
 
@@ -846,7 +865,7 @@ function App() {
 
             {/* MODE-SPECIFIC OBJECT STATUS */}
             {trackingMode === "SIMULATION" ? (
-              <div className="debris-info">
+              <div className="debris-info" id="space-debris-section">
                 <h3>SPACE DEBRIS MONITOR</h3>
                 <h2>06 SIMULATED OBJECTS</h2>
                 <p>Tracking Status: Active Simulation</p>
@@ -875,7 +894,7 @@ function App() {
           <div className="bottom-grid">
             {/* SIMULATION-ONLY COLLISION AND AVOIDANCE SYSTEM */}
             {trackingMode === "SIMULATION" && (
-            <div className="info-panel">
+            <div className="info-panel sidebar-anchor" id="collision-analysis-section">
               <h3>Collision Risk Assessment</h3>
               <p>Waiting for orbital data and analysis.</p>
 
@@ -896,17 +915,89 @@ function App() {
             )}
 
             {/* MISSION PLANNING */}
+            <div id="mission-planning-section" className="sidebar-anchor">
             <MissionPlanner
               issOmm={issData?.omm}
               issLoading={issLoading}
               issError={issError}
             />
+            </div>
 
             {/* EMERGENCY EVENT LOG */}
             <EmergencyEventLog events={riskEvents} />
           </div>
         </section>
       </main>
+
+      {openUtilityPanel && (
+        <div
+          className="utility-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpenUtilityPanel(null);
+          }}
+        >
+          <section
+            className="utility-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="utility-modal-title"
+          >
+            <button
+              type="button"
+              className="utility-modal-close"
+              aria-label="Close panel"
+              onClick={() => setOpenUtilityPanel(null)}
+            >×</button>
+
+            {openUtilityPanel === "settings" ? (
+              <>
+                <p className="utility-modal-kicker">SYSTEM CONFIGURATION</p>
+                <h2 id="utility-modal-title">Settings</h2>
+                <p className="utility-modal-description">Manage the dashboard's active monitoring mode and hardware alert controls.</p>
+
+                <div className="utility-setting-row">
+                  <div><strong>Tracking mode</strong><span>Choose live catalogue tracking or the simulation environment.</span></div>
+                  <div className="utility-setting-actions">
+                    <button type="button" className={trackingMode === "REAL" ? "mode-btn active" : "mode-btn"} onClick={() => switchTrackingMode("REAL")}>REAL</button>
+                    <button type="button" className={trackingMode === "SIMULATION" ? "mode-btn active" : "mode-btn"} onClick={() => switchTrackingMode("SIMULATION")}>SIMULATION</button>
+                  </div>
+                </div>
+
+                <div className="utility-setting-row">
+                  <div><strong>Arduino alert hardware</strong><span>{hardwareConnected ? "Arduino connection is active." : "Connect the buzzer and LED using a supported browser and serial port."}</span></div>
+                  <button type="button" className="mode-btn" onClick={handleConnectHardware} disabled={hardwareConnected}>{hardwareConnected ? "CONNECTED" : "CONNECT"}</button>
+                </div>
+
+                <div className="utility-setting-row">
+                  <div><strong>Audible alert</strong><span>{alertMuted ? "The buzzer output is currently muted." : "The buzzer output is currently enabled."}</span></div>
+                  <button type="button" className="mode-btn" onClick={() => setAlertMuted((previous) => !previous)}>{alertMuted ? "UNMUTE" : "MUTE"}</button>
+                </div>
+
+                {hardwareError && <p className="utility-modal-warning">Hardware message: {hardwareError}</p>}
+                <p className="utility-modal-note">Dismissing a collision notification does not silence an active hardware alert. Use the mute control to mute the buzzer.</p>
+              </>
+            ) : (
+              <>
+                <p className="utility-modal-kicker">PROJECT INFORMATION</p>
+                <h2 id="utility-modal-title">ORBITAL DEFENCE</h2>
+                <p className="utility-modal-description">A space situational-awareness prototype for visualising orbital objects, screening close approaches, and exploring mission-planning concepts.</p>
+                <div className="utility-about-grid">
+                  <div><span>REAL ORBIT DATA</span><strong>CelesTrak GP/OMM</strong></div>
+                  <div><span>ORBIT PROPAGATION</span><strong>SGP4</strong></div>
+                  <div><span>3D VISUALISATION</span><strong>React Three Fiber</strong></div>
+                  <div><span>HARDWARE ALERTS</span><strong>Arduino Uno</strong></div>
+                </div>
+                <div className="utility-about-note">
+                  <strong>Scientific limitations</strong>
+                  <p>Real-data close-approach results are preliminary screening estimates using available orbital elements and sampled propagation. They are not certified collision probabilities or operational spacecraft warnings. Mission-planning calculations are simplified educational estimates, not launch guidance.</p>
+                </div>
+                <p className="utility-modal-note">Built as an educational hardware-and-software exhibition prototype.</p>
+              </>
+            )}
+          </section>
+        </div>
+      )}
 
       {/* AUTOMATIC HIGH-RISK EMERGENCY POPUP */}
       {trackingMode === "SIMULATION" && emergencyPopup && (
