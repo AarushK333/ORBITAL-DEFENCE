@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { LAUNCH_COUNTRIES } from "./launchSites";
+import { findLaunchWindows } from "./launchWindowEngine";
 
 const DESTINATIONS = {
   LEO: {
@@ -46,15 +48,49 @@ function formatMass(value) {
   return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 
-export default function MissionPlanner() {
+function formatDateTime(timestamp, timeZone) {
+  const date = new Date(timestamp);
+  const dateText = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(date);
+  const timeText = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone,
+  }).format(date);
+  return { dateText, timeText };
+}
+
+function formatCountdown(timestamp, now) {
+  const remaining = Math.max(0, timestamp - now);
+  const days = Math.floor(remaining / 86400000);
+  const hours = Math.floor((remaining % 86400000) / 3600000);
+  const minutes = Math.floor((remaining % 3600000) / 60000);
+  return days > 0 ? `${days}d ${hours}h ${minutes}m` : `${hours}h ${minutes}m`;
+}
+
+export default function MissionPlanner({ issOmm, issLoading = false, issError = null }) {
   const [destination, setDestination] = useState("LEO");
   const [payloadMass, setPayloadMass] = useState("500");
   const [dryMass, setDryMass] = useState("1200");
   const [propulsion, setPropulsion] = useState("hydrolox");
+  const [countryCode, setCountryCode] = useState("IN");
+  const [siteId, setSiteId] = useState("sriharikota");
   const [planned, setPlanned] = useState(false);
+  const [windowResults, setWindowResults] = useState(null);
+  const [windowError, setWindowError] = useState("");
+  const [now, setNow] = useState(Date.now());
 
   const mission = DESTINATIONS[destination];
   const engine = PROPULSION[propulsion];
+  const selectedCountry = LAUNCH_COUNTRIES.find((country) => country.code === countryCode) ?? LAUNCH_COUNTRIES[0];
+  const launchSites = selectedCountry.sites;
+  const selectedSite = launchSites.find((site) => site.id === siteId) ?? launchSites[0];
+
   const results = useMemo(() => {
     const payload = Number(payloadMass);
     const dry = Number(dryMass);
@@ -76,10 +112,56 @@ export default function MissionPlanner() {
     };
   }, [payloadMass, dryMass, mission.deltaV, engine.isp]);
 
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  function invalidatePlan() {
+    setPlanned(false);
+    setWindowResults(null);
+    setWindowError("");
+  }
+
   function selectDestination(value) {
     setDestination(value);
-    setPlanned(false);
+    invalidatePlan();
   }
+
+  function selectCountry(value) {
+    const country = LAUNCH_COUNTRIES.find((item) => item.code === value);
+    setCountryCode(value);
+    setSiteId(country?.sites[0]?.id ?? "");
+    invalidatePlan();
+  }
+
+  function calculateMission() {
+    setPlanned(true);
+    setWindowResults(null);
+    setWindowError("");
+
+    if (!issOmm) {
+      setWindowError(issLoading
+        ? "Waiting for live ISS orbital elements. Try again when data loading finishes."
+        : "Live ISS orbital elements are unavailable. A hybrid launch-window screening cannot be calculated right now.");
+      return;
+    }
+
+    try {
+      const result = findLaunchWindows(issOmm, selectedSite);
+      setWindowResults(result);
+    } catch (error) {
+      setWindowError(error.message || "Launch-window calculation failed.");
+    }
+  }
+
+  const recommendedWindow = windowResults?.recommended ?? null;
+  const recommendedLocal = recommendedWindow
+    ? formatDateTime(recommendedWindow.timestamp, selectedSite.timeZone)
+    : null;
+  const recommendedUtc = recommendedWindow
+    ? formatDateTime(recommendedWindow.timestamp, "UTC")
+    : null;
 
   return (
     <section className="mission-planner-panel">
@@ -88,10 +170,10 @@ export default function MissionPlanner() {
           <p className="mission-kicker">SIMULATED MISSION DESIGN</p>
           <h3>Mission Planner</h3>
           <p className="mission-description">
-            Configure a destination and estimate a conceptual propulsion budget.
+            Configure a destination, launch facility and conceptual propulsion budget.
           </p>
         </div>
-        <span className="mission-status">SIMULATION ESTIMATE</span>
+        <span className="mission-status">HYBRID SCREENING</span>
       </div>
 
       <div className="mission-destination-grid" role="group" aria-label="Mission destination">
@@ -112,13 +194,41 @@ export default function MissionPlanner() {
       <div className="mission-planner-layout">
         <div className="mission-inputs">
           <label className="mission-field">
+            <span>Launch country / region</span>
+            <select value={countryCode} onChange={(event) => selectCountry(event.target.value)}>
+              {LAUNCH_COUNTRIES.map((country) => (
+                <option value={country.code} key={country.code}>{country.name}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="mission-field">
+            <span>Launch facility</span>
+            <select
+              value={selectedSite.id}
+              onChange={(event) => { setSiteId(event.target.value); invalidatePlan(); }}
+            >
+              {launchSites.map((site) => (
+                <option value={site.id} key={site.id}>{site.name}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className="mission-site-details">
+            <span>SELECTED LAUNCH SITE</span>
+            <strong>{selectedSite.name}</strong>
+            <p>{selectedSite.latitude.toFixed(4)}°, {selectedSite.longitude.toFixed(4)}° · {selectedSite.elevationM} m elevation</p>
+            <p>Local timezone: {selectedSite.timeZone}</p>
+          </div>
+
+          <label className="mission-field">
             <span>Payload mass (kg)</span>
             <input
               type="number"
               min="1"
               max="100000"
               value={payloadMass}
-              onChange={(event) => { setPayloadMass(event.target.value); setPlanned(false); }}
+              onChange={(event) => { setPayloadMass(event.target.value); invalidatePlan(); }}
             />
           </label>
 
@@ -129,7 +239,7 @@ export default function MissionPlanner() {
               min="1"
               max="1000000"
               value={dryMass}
-              onChange={(event) => { setDryMass(event.target.value); setPlanned(false); }}
+              onChange={(event) => { setDryMass(event.target.value); invalidatePlan(); }}
             />
           </label>
 
@@ -137,7 +247,7 @@ export default function MissionPlanner() {
             <span>Propulsion preset</span>
             <select
               value={propulsion}
-              onChange={(event) => { setPropulsion(event.target.value); setPlanned(false); }}
+              onChange={(event) => { setPropulsion(event.target.value); invalidatePlan(); }}
             >
               {Object.entries(PROPULSION).map(([key, item]) => (
                 <option value={key} key={key}>{item.name} — {item.isp} s Isp</option>
@@ -154,10 +264,10 @@ export default function MissionPlanner() {
           <button
             type="button"
             className="mission-calculate-btn"
-            onClick={() => setPlanned(true)}
-            disabled={!results.valid}
+            onClick={calculateMission}
+            disabled={!results.valid || issLoading}
           >
-            CALCULATE MISSION
+            {issLoading ? "LOADING LIVE ORBITAL DATA..." : "CALCULATE MISSION + LAUNCH WINDOW"}
           </button>
         </div>
 
@@ -212,11 +322,82 @@ export default function MissionPlanner() {
         </div>
       )}
 
+      {planned && (
+        <div className="launch-window-panel">
+          <div className="mission-results-heading">
+            <h4>LAUNCH WINDOW ANALYSIS</h4>
+            <span>7-DAY SEARCH · 10-MINUTE STEPS</span>
+          </div>
+
+          {windowError && <p className="launch-window-message">{windowError}</p>}
+
+          {windowResults && (
+            <>
+              <div className="launch-data-status">
+                <span className="data-live-dot" />
+                LIVE INPUT: ISS GP ORBITAL ELEMENTS
+                <span className="launch-data-epoch">Epoch: {windowResults.dataEpoch}</span>
+              </div>
+
+              {recommendedWindow ? (
+                <>
+                  <div className="launch-recommendation">
+                    <div className="launch-recommendation-top">
+                      <span>EARLIEST LOW-EXPOSURE CANDIDATE</span>
+                      <strong className={`launch-risk-${recommendedWindow.riskLevel.toLowerCase()}`}>{recommendedWindow.riskLevel} SCREENING</strong>
+                    </div>
+                    <div className="launch-recommendation-date">{recommendedLocal.dateText}</div>
+                    <div className="launch-recommendation-time">{recommendedLocal.timeText} · {selectedSite.timeZone}</div>
+                    <div className="launch-utc-time">UTC: {recommendedUtc.dateText} · {recommendedUtc.timeText}</div>
+                    <div className="launch-countdown">Window begins in: <strong>{formatCountdown(recommendedWindow.timestamp, now)}</strong></div>
+                  </div>
+
+                  <div className="launch-window-metrics">
+                    <div><span>ISS SUBPOINT DISTANCE</span><strong>{Math.round(recommendedWindow.distanceKm).toLocaleString()} km</strong></div>
+                    <div><span>WINDOWS EVALUATED</span><strong>{windowResults.evaluated.toLocaleString()}</strong></div>
+                    <div><span>LOW-EXPOSURE CANDIDATES</span><strong>{windowResults.lowCount.toLocaleString()}</strong></div>
+                  </div>
+                </>
+              ) : (
+                <p className="launch-window-message">
+                  No low-exposure candidate was found in this seven-day screening period. This does not mean no launch opportunity exists; try recalculating later or use a longer analysis period in a future version.
+                </p>
+              )}
+
+              <div className="launch-timeline">
+                <div className="launch-timeline-heading">
+                  <strong>SCREENING TIMELINE</strong>
+                  <span>Each block = 10 minutes</span>
+                </div>
+                <div className="launch-timeline-track">
+                  {windowResults.samples.slice(0, 168).map((sample, index) => (
+                    <span
+                      key={sample.timestamp}
+                      title={`${new Date(sample.timestamp).toISOString()} · ${sample.riskLevel}`}
+                      className={`launch-timeline-cell launch-cell-${sample.riskLevel.toLowerCase()}`}
+                    />
+                  ))}
+                </div>
+                <div className="launch-timeline-legend">
+                  <span><i className="launch-cell-low" /> Low proximity</span>
+                  <span><i className="launch-cell-moderate" /> Moderate proximity</span>
+                  <span><i className="launch-cell-high" /> High proximity</span>
+                </div>
+              </div>
+              <p className="launch-method-note">
+                Screening uses the live ISS GP/OMM elements to estimate the ISS ground-track distance from the selected launch site. It is a simple proximity screen, not a launch-trajectory conjunction analysis. Other satellites and debris are not fully represented by this data source.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
       <p className="mission-disclaimer">
         Educational model only. Delta-v and transfer times are broad reference assumptions.
         The rocket-equation propellant estimate omits staging, tankage, reserves, gravity/drag
-        modelling, trajectory optimisation and real launch-window geometry. It is not suitable
-        for real vehicle design or launch decisions.
+        modelling, trajectory optimisation and real launch-window geometry. The launch-window
+        feature is an ISS ground-track proximity screen, not a prediction that a launch is
+        collision-free or an operational launch recommendation.
       </p>
     </section>
   );
