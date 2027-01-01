@@ -73,6 +73,18 @@ function App() {
   const highRiskAlert = highRiskCount > 0;
   const hardwareHighRisk = trackingMode === "REAL" ? realAssessmentHighRisk : highRiskAlert;
 
+  // DASHBOARD OBJECT COUNTS
+  // REAL mode uses the complete returned catalogues, not only the 3D debris sample.
+  const simulationSatelliteCount = 3;
+  const simulationDebrisCount = 6;
+  const realSatelliteCount = trackedSatellites.length;
+  const realDebrisCount = trackedDebris.length;
+  const realTrackedObjectCount = realSatelliteCount + realDebrisCount;
+  const realCountsLoading = trackedLoading || trackedDebrisLoading;
+  const realCountsPartial = !realCountsLoading &&
+    (trackedErrors.length > 0 || trackedDebrisErrors.length > 0);
+  const formatCount = (count) => count.toLocaleString("en-US");
+
   // FETCH ISS DATA
   useEffect(() => {
     let isMounted = true;
@@ -615,24 +627,72 @@ function App() {
             )
           )}
 
-          {/* STATISTICS */}
+          {/* LIVE OBJECT STATISTICS */}
           <div className="stats-grid">
             <div className="stat-card">
               <span>TRACKED OBJECTS</span>
-              <strong>--</strong>
-              <small>Awaiting data connection</small>
+              <strong>
+                {trackingMode === "REAL"
+                  ? realCountsLoading
+                    ? "…"
+                    : realTrackedObjectCount > 0 || !realCountsPartial
+                      ? formatCount(realTrackedObjectCount)
+                      : "—"
+                  : formatCount(simulationSatelliteCount + simulationDebrisCount)}
+              </strong>
+              <small>
+                {trackingMode === "REAL"
+                  ? realCountsLoading
+                    ? "Loading satellite and debris catalogues"
+                    : realCountsPartial
+                      ? "Partial catalogue — some sources unavailable"
+                      : "Total catalogue records returned"
+                  : "Simulated orbital objects"}
+              </small>
             </div>
 
             <div className="stat-card">
               <span>ACTIVE SATELLITES</span>
-              <strong>--</strong>
-              <small>Awaiting data connection</small>
+              <strong>
+                {trackingMode === "REAL"
+                  ? trackedLoading
+                    ? "…"
+                    : trackedSatellites.length > 0 || trackedErrors.length === 0
+                      ? formatCount(realSatelliteCount)
+                      : "—"
+                  : formatCount(simulationSatelliteCount)}
+              </strong>
+              <small>
+                {trackingMode === "REAL"
+                  ? trackedLoading
+                    ? "Loading satellite catalogue"
+                    : trackedErrors.length > 0
+                      ? "Satellite catalogue partially unavailable"
+                      : "Tracked satellite catalogue"
+                  : "Simulated satellites"}
+              </small>
             </div>
 
             <div className="stat-card">
               <span>DEBRIS OBJECTS</span>
-              <strong>--</strong>
-              <small>Awaiting data connection</small>
+              <strong>
+                {trackingMode === "REAL"
+                  ? trackedDebrisLoading
+                    ? "…"
+                    : realDebrisCount > 0 || trackedDebrisErrors.length === 0
+                      ? formatCount(realDebrisCount)
+                      : "—"
+                  : formatCount(simulationDebrisCount)}
+              </strong>
+              <small>
+                {trackingMode === "REAL"
+                  ? trackedDebrisLoading
+                    ? "Loading debris catalogues"
+                    : trackedDebrisErrors.length > 0
+                      ? "Partial debris catalogue"
+                      : "Full returned catalogue · not just 3D sample"
+                  : "Simulated debris objects"}
+              </small>
             </div>
 
             <div className="stat-card">
