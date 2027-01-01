@@ -694,6 +694,8 @@ export default function Earth({
   earthRotation,
   earthMode,
   issOmm,
+  realSatellites = [],
+  onRealSatelliteSelect,
 }) {
   return (
     <>
@@ -731,6 +733,8 @@ export default function Earth({
       <Orbitals
         onSelect={onSelect}
         activeManeuver={activeManeuver}
+        realSatellites={realSatellites}
+        onRealSatelliteSelect={onRealSatelliteSelect}
       />
 
       {/* SPACE DEBRIS */}
