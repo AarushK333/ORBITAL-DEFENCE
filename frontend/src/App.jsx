@@ -633,6 +633,7 @@ function App() {
 
             {/* REAL SATELLITE DATA PANELS */}
             {trackingMode === "REAL" && (
+            <>
             <div className="iss-panel">
               <h3>LIVE ISS TRACKING</h3>
 
@@ -703,6 +704,7 @@ function App() {
               selectedId={selectedTrackedSatelliteId}
               onSelect={setSelectedTrackedSatelliteId}
             />
+            </>
             )}
 
             {/* SELECTED SIMULATED SATELLITE */}
