@@ -44,6 +44,7 @@ function App() {
   const [hardwareConnected, setHardwareConnected] = useState(false);
   const [hardwareError, setHardwareError] = useState(null);
   const [realAssessmentHighRisk, setRealAssessmentHighRisk] = useState(false);
+  const [realAssessmentNotification, setRealAssessmentNotification] = useState(null);
 
   // EMERGENCY EVENT LOG
   const [riskEvents, setRiskEvents] = useState([]);
@@ -430,6 +431,7 @@ function App() {
   function switchTrackingMode(nextMode) {
     if (nextMode === trackingMode) return;
     setRealAssessmentHighRisk(false);
+    setRealAssessmentNotification(null);
     if (nextMode === "REAL") {
       setSpawnedHighRisk(false);
       setActiveManeuver(null);
@@ -770,7 +772,13 @@ function App() {
               debris={trackedDebrisDisplay}
               loading={trackedLoading || trackedDebrisLoading}
               errors={[...trackedErrors, ...trackedDebrisErrors]}
-              onAssessmentChange={setRealAssessmentHighRisk}
+              selectedSatelliteId={selectedTrackedSatelliteId}
+              onSatelliteSelect={setSelectedTrackedSatelliteId}
+              onAssessmentChange={(report) => {
+                const isHigh = Boolean(report && report.classification?.key === "high");
+                setRealAssessmentHighRisk(isHigh);
+                setRealAssessmentNotification(isHigh ? report : null);
+              }}
             />
             </>
             )}
@@ -949,6 +957,26 @@ function App() {
               Simulation only — this is not a real spacecraft command or operational burn recommendation.
             </p>
           </div>
+        </div>
+      )}
+
+      {/* REAL-MODE HIGH SCREENING ALERT TOAST. Dismissing the toast does not silence an active Arduino alarm. */}
+      {trackingMode === "REAL" && realAssessmentNotification && (
+        <div className="real-collision-toast" role="alert" aria-live="assertive">
+          <div className="real-collision-toast-top">
+            <span className="real-collision-toast-icon">⚠</span>
+            <strong>HIGH SCREENING ALERT</strong>
+            <button type="button" aria-label="Dismiss notification" onClick={() => setRealAssessmentNotification(null)}>×</button>
+          </div>
+          <h3>Potential close approach detected</h3>
+          <p>{realAssessmentNotification.satelliteName} / {realAssessmentNotification.debrisName}</p>
+          <div className="real-collision-toast-details">
+            <span>Predicted separation</span>
+            <strong>{Number(realAssessmentNotification.closestDistanceKm).toFixed(3)} km</strong>
+            <span>Relative velocity</span>
+            <strong>{Number.isFinite(realAssessmentNotification.relativeVelocityKmS) ? realAssessmentNotification.relativeVelocityKmS.toFixed(3) + " km/s" : "Unavailable"}</strong>
+          </div>
+          <small>Arduino alert remains active until the assessment clears or a new assessment is run.</small>
         </div>
       )}
 
