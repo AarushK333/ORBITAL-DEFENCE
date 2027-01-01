@@ -18,6 +18,7 @@ export default function RealCollisionAssessment({
   debris = [],
   loading = false,
   errors = [],
+  onAssessmentChange = () => {},
 }) {
   const [assessment, setAssessment] = useState(null);
   const [assessmentError, setAssessmentError] = useState("");
@@ -35,6 +36,7 @@ export default function RealCollisionAssessment({
     setRunning(true);
     setAssessmentError("");
     setAssessment(null);
+    onAssessmentChange(false);
 
     // Yield one frame so the button can display its running state before
     // the synchronous SGP4 screening calculation begins.
@@ -47,8 +49,12 @@ export default function RealCollisionAssessment({
           stepMinutes: 2,
         });
         setAssessment(result);
+        const hasHighScreeningAlert =
+          result.closestApproach?.classification?.key === "high";
+        onAssessmentChange(hasHighScreeningAlert);
       } catch (error) {
         setAssessmentError(error.message || "Assessment could not be completed.");
+        onAssessmentChange(false);
       } finally {
         setRunning(false);
       }
