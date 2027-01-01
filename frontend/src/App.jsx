@@ -255,7 +255,7 @@ function App() {
     : null;
 
   useEffect(() => {
-    if (!pendingEmergencyEvent || !pendingThreatKey || activeManeuver) {
+    if (!pendingEmergencyEvent || !pendingThreatKey) {
       return;
     }
 
@@ -272,7 +272,7 @@ function App() {
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [pendingThreatKey, activeManeuver]);
+  }, [pendingThreatKey]);
 
   // COUNT DOWN FOR FIVE SECONDS, THEN EXECUTE AUTOMATICALLY
   useEffect(() => {
