@@ -250,9 +250,10 @@ export default function CollisionAnalysis({
           </strong>
 
           <div className="ai-risk-details">
-            <h4>AI RISK ANALYSIS</h4>
+            <h4>MODEL RISK ANALYSIS</h4>
 
-            <p>Risk Score: {result.riskScore}/100</p>
+            <p>Model Risk Index: {result.riskScore}/100</p>
+            <p className="simulation-note">Heuristic score, not a collision probability.</p>
 
             <div className="risk-score-track">
               <div
