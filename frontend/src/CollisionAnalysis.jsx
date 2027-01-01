@@ -3,7 +3,7 @@ import { predictClosestApproach } from "./CollisionEngine";
 import { analyzeCollisionRisk } from "./RiskAnalysis";
 
 // SIMULATED SATELLITE ORBITAL PARAMETERS
-const satellites = [
+export const SATELLITES = [
   {
     name: "ORBIT-01",
     radius: 2.55,
@@ -31,7 +31,7 @@ const satellites = [
 ];
 
 // SIMULATED DEBRIS ORBITAL PARAMETERS
-const debrisObjects = [
+export const DEBRIS_OBJECTS = [
   { name: "DEBRIS-01", radius: 2.35, speed: 0.48, phase: 0.5, inclination: 0.4, ascendingNode: 0.24 },
   { name: "DEBRIS-02", radius: 2.7, speed: -0.35, phase: 2, inclination: 0.9, ascendingNode: 0.54 },
   { name: "DEBRIS-03", radius: 3.05, speed: 0.28, phase: 4, inclination: 1.2, ascendingNode: 0.72 },
@@ -75,16 +75,18 @@ export default function CollisionAnalysis({
   } = useMemo(() => {
     const results = [];
 
-    satellites.forEach((satellite) => {
+    SATELLITES.forEach((satellite) => {
       const adjustedSatellite =
         activeManeuver?.satellite === satellite.name
           ? {
               ...satellite,
-              radius: satellite.radius + 0.15,
+              radius:
+                satellite.radius +
+                (activeManeuver.radialAdjustment ?? 0.15),
             }
           : satellite;
 
-      debrisObjects.forEach((debris) => {
+      DEBRIS_OBJECTS.forEach((debris) => {
         const prediction = predictClosestApproach(
           adjustedSatellite,
           debris,
