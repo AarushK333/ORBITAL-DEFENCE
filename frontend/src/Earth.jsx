@@ -427,6 +427,7 @@ function Planet({
   issPosition,
   earthRotation,
   earthMode,
+  trackingMode,
 }) {
   const earthGroupRef = useRef();
   const cloudGroupRef = useRef();
@@ -725,6 +726,7 @@ export default function Earth({
         issPosition={issPosition}
         earthRotation={earthRotation}
         earthMode={earthMode}
+        trackingMode={trackingMode}
       />
 
       {/* ISS ORBITAL TRAJECTORY */}
