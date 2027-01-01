@@ -1734,3 +1734,115 @@ body {
   .satintel-list { grid-template-columns: minmax(0, 1fr); }
   .satintel-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+.satintel-orbit-analytics {
+  margin-top: 14px;
+  padding: 12px;
+  background: rgba(69, 242, 194, 0.045);
+  border: 1px solid rgba(69, 242, 194, 0.16);
+  border-radius: 6px;
+}
+.satintel-orbit-analytics > span,
+.satintel-compare-heading > div > span {
+  color: #45f2c2;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.satintel-orbit-analytics > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.satintel-orbit-analytics p {
+  margin: 0;
+  color: #8299b2;
+  font-size: 9px;
+}
+.satintel-orbit-analytics strong {
+  display: block;
+  margin-top: 5px;
+  color: #eaf5ff;
+  font-size: 12px;
+}
+.satintel-comparison {
+  margin-top: 14px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(69, 242, 194, 0.18);
+  border-radius: 8px;
+}
+.satintel-compare-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.satintel-compare-heading h4 {
+  margin: 5px 0 0;
+  color: #eaf5ff;
+  font-size: 13px;
+}
+.satintel-compare-heading select {
+  min-width: 130px;
+  padding: 8px 10px;
+  color: #eaf5ff;
+  background: #071321;
+  border: 1px solid #294965;
+  border-radius: 5px;
+}
+.satintel-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+.satintel-compare-grid > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+  padding: 9px;
+  background: rgba(6, 18, 31, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-radius: 5px;
+}
+.satintel-compare-grid > div > span {
+  grid-column: 1 / -1;
+  color: #718ba4;
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.satintel-compare-grid strong {
+  min-width: 0;
+  color: #dceeff;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.satintel-compare-grid .satintel-compare-object {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.satintel-compare-object strong {
+  color: #45f2c2;
+  font-size: 13px;
+}
+.satintel-compare-object span {
+  color: #8299b2;
+  font-size: 8px;
+  line-height: 1.4;
+}
+@media (max-width: 520px) {
+  .satintel-orbit-analytics > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .satintel-compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
