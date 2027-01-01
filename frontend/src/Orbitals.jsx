@@ -673,9 +673,12 @@ export default function Orbitals({
   activeManeuver,
   realSatellites = [],
   onRealSatelliteSelect,
+  trackingMode = "REAL",
 }) {
   return (
     <group>
+      {trackingMode === "SIMULATION" && (
+      <>
       <OrbitalSatellite
         radius={2.55}
         inclination={0.25}
@@ -709,11 +712,15 @@ export default function Orbitals({
         activeManeuver={activeManeuver}
       />
 
-      {/* REAL CATALOGUE OBJECTS — SEPARATE FROM THE SIMULATED ORBIT SET */}
-      <RealSatelliteLayer
-        satellites={realSatellites}
-        onSelect={onRealSatelliteSelect}
-      />
+      </>
+      )}
+
+      {trackingMode === "REAL" && (
+        <RealSatelliteLayer
+          satellites={realSatellites}
+          onSelect={onRealSatelliteSelect}
+        />
+      )}
     </group>
   );
 }
