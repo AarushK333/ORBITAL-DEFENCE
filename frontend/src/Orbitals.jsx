@@ -657,7 +657,7 @@ export default function Orbitals({
         radius={3.35}
         inclination={1.25}
         ascendingNode={2}
-        speed={-0.18}
+        speed={0.18}
         phase={4}
         satelliteName="ORBIT-03"
         onSelect={onSelect}
