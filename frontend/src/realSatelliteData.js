@@ -172,10 +172,10 @@ export async function fetchTrackedSatellites() {
 // CelesTrak curated breakup catalogues. CSV is used to reduce transfer size.
 // The full catalogue is retained for counts; a balanced visual sample is propagated.
 export const TRACKED_DEBRIS_GROUPS = [
-  { key: "fengyun-1c-debris", label: "FENGYUN 1C ASAT TEST", group: "FENGYUN-1C-DEBRIS" },
-  { key: "iridium-33-debris", label: "IRIDIUM 33 COLLISION", group: "IRIDIUM-33-DEBRIS" },
-  { key: "cosmos-2251-debris", label: "COSMOS 2251 COLLISION", group: "COSMOS-2251-DEBRIS" },
-  { key: "cosmos-1408-debris", label: "COSMOS 1408 ASAT TEST", group: "COSMOS-1408-DEBRIS" },
+  { key: "fengyun-1c-debris", label: "FENGYUN 1C ASAT TEST", group: "fengyun-1c-debris" },
+  { key: "iridium-33-debris", label: "IRIDIUM 33 COLLISION", group: "iridium-33-debris" },
+  { key: "cosmos-2251-debris", label: "COSMOS 2251 COLLISION", group: "cosmos-2251-debris" },
+  { key: "cosmos-1408-debris", label: "COSMOS 1408 ASAT TEST", group: "cosmos-1408-debris" },
 ];
 
 const DEBRIS_CACHE_PREFIX = "orbital-defence:celestrak-debris:";
