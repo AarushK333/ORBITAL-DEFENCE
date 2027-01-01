@@ -26,7 +26,7 @@ function getThreatKey(event) {
 function App() {
   const [selectedSatellite, setSelectedSatellite] = useState(null);
   const [activeManeuver, setActiveManeuver] = useState(null);
-  const [earthMode, setEarthMode] = useState("DEMO");
+  const [earthMode, setEarthMode] = useState("REAL-TIME");
   const [trackingMode, setTrackingMode] = useState("REAL");
 
   const [highRiskCount, setHighRiskCount] = useState(0);
@@ -370,6 +370,8 @@ function App() {
       setSelectedSatellite(null);
     }
     setTrackingMode(nextMode);
+    // Keep the Earth rotation behaviour paired with the selected tracking mode.
+    setEarthMode(nextMode === "REAL" ? "REAL-TIME" : "DEMO");
   }
 
   // CONNECT ARDUINO HARDWARE
@@ -589,22 +591,22 @@ function App() {
                 <span className="earth-rotation-label">EARTH ROTATION</span>
                 <button
                   className={
-                    earthMode === "DEMO"
+                    trackingMode === "SIMULATION"
                       ? "mode-btn active"
                       : "mode-btn"
                   }
-                  onClick={() => setEarthMode("DEMO")}
+                  onClick={() => switchTrackingMode("SIMULATION")}
                 >
                   DEMO ROTATION
                 </button>
 
                 <button
                   className={
-                    earthMode === "REAL-TIME"
+                    trackingMode === "REAL"
                       ? "mode-btn active"
                       : "mode-btn"
                   }
-                  onClick={() => setEarthMode("REAL-TIME")}
+                  onClick={() => switchTrackingMode("REAL")}
                 >
                   REAL-TIME ROTATION
                 </button>
