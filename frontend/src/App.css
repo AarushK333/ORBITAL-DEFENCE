@@ -1349,3 +1349,197 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* HYBRID LAUNCH WINDOW PLANNER */
+.mission-site-details {
+  padding: 13px;
+  background: rgba(41, 159, 210, 0.07);
+  border: 1px solid rgba(41, 159, 210, 0.25);
+  border-radius: 7px;
+}
+.mission-site-details span,
+.mission-site-details strong {
+  display: block;
+}
+.mission-site-details span {
+  color: #7897b3;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.mission-site-details strong {
+  color: #eaf5ff;
+  font-size: 12px;
+  margin: 7px 0;
+}
+.mission-site-details p {
+  color: #91a9c2;
+  font-size: 10px;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.launch-window-panel {
+  margin-top: 20px;
+  padding: 17px;
+  background: rgba(7, 19, 33, 0.85);
+  border: 1px solid rgba(70, 176, 220, 0.35);
+  border-radius: 8px;
+}
+.launch-data-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  color: #62dcb4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+.data-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #42e88a;
+  box-shadow: 0 0 8px rgba(66, 232, 138, 0.6);
+}
+.launch-data-epoch {
+  color: #7897b3;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.launch-recommendation {
+  margin-top: 14px;
+  padding: 17px;
+  background: rgba(30, 165, 125, 0.08);
+  border: 1px solid rgba(66, 220, 160, 0.32);
+  border-radius: 8px;
+}
+.launch-recommendation-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #8ca9c4;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+}
+.launch-recommendation-top strong {
+  font-size: 9px;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+.launch-risk-low { color: #42e88a; background: rgba(40, 220, 120, 0.12); }
+.launch-risk-moderate { color: #ffd34e; background: rgba(255, 190, 40, 0.13); }
+.launch-risk-high { color: #ff6666; background: rgba(255, 50, 50, 0.13); }
+.launch-recommendation-date {
+  margin-top: 15px;
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 800;
+}
+.launch-recommendation-time {
+  color: #5bcfff;
+  font-size: 20px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+.launch-utc-time,
+.launch-countdown {
+  color: #91a9c2;
+  font-size: 11px;
+  margin-top: 9px;
+}
+.launch-countdown strong { color: #ffffff; font-size: 14px; }
+.launch-window-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+.launch-window-metrics > div {
+  min-width: 0;
+  padding: 11px;
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 6px;
+}
+.launch-window-metrics span {
+  display: block;
+  color: #7897b3;
+  font-size: 8px;
+  letter-spacing: 0.6px;
+}
+.launch-window-metrics strong {
+  display: block;
+  color: #ffffff;
+  font-size: 15px;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.launch-window-message {
+  padding: 13px;
+  margin: 14px 0 0;
+  color: #ffd98a;
+  background: rgba(214, 163, 58, 0.08);
+  border: 1px solid rgba(214, 163, 58, 0.25);
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.launch-timeline {
+  margin-top: 18px;
+}
+.launch-timeline-heading,
+.launch-timeline-legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+  color: #91a9c2;
+  font-size: 9px;
+}
+.launch-timeline-heading strong { color: #62cfff; letter-spacing: 0.8px; }
+.launch-timeline-track {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  margin: 10px 0;
+}
+.launch-timeline-cell {
+  display: block;
+  min-width: 0;
+  height: 15px;
+  border-radius: 2px;
+}
+.launch-cell-low { background: #24b878; }
+.launch-cell-moderate { background: #d6a33a; }
+.launch-cell-high { background: #d94c4c; }
+.launch-timeline-legend {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.launch-timeline-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.launch-timeline-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.launch-method-note {
+  margin: 14px 0 0;
+  color: #718aa3;
+  font-size: 10px;
+  line-height: 1.6;
+}
+@media (max-width: 520px) {
+  .launch-window-metrics { grid-template-columns: minmax(0, 1fr); }
+  .launch-recommendation-date { font-size: 20px; }
+  .launch-recommendation-time { font-size: 17px; }
+  .launch-timeline-track { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
