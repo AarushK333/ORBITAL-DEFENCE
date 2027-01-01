@@ -14,6 +14,12 @@ import {
   syncHighRiskHardware,
 } from "./hardwareAlert";
 
+function getThreatKey(event) {
+  return event.isSpawnedHighRisk
+    ? `manual:${event.manualEventId}:${event.satellite}:${event.debris}`
+    : `natural:${event.satellite}:${event.debris}`;
+}
+
 function App() {
   const [selectedSatellite, setSelectedSatellite] = useState(null);
   const [activeManeuver, setActiveManeuver] = useState(null);
@@ -22,6 +28,9 @@ function App() {
   const [highRiskCount, setHighRiskCount] = useState(0);
   const [highRiskSatellites, setHighRiskSatellites] = useState([]);
   const [spawnedHighRisk, setSpawnedHighRisk] = useState(false);
+  const [manualEventId, setManualEventId] = useState(0);
+  const [dismissedThreatKeys, setDismissedThreatKeys] = useState([]);
+  const [currentHighRiskEvents, setCurrentHighRiskEvents] = useState([]);
   const [alertMuted, setAlertMuted] = useState(false);
   const [hardwareConnected, setHardwareConnected] = useState(false);
   const [hardwareError, setHardwareError] = useState(null);
@@ -113,14 +122,17 @@ function App() {
 
       if (key === "h" && (event.shiftKey || event.altKey)) {
         event.preventDefault();
-        setSpawnedHighRisk((prev) => !prev);
+        if (!spawnedHighRisk) {
+          setManualEventId((previous) => previous + 1);
+        }
+        setSpawnedHighRisk((previous) => !previous);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [spawnedHighRisk]);
 
   // SYNC BUZZER + LED WITH HIGH-RISK STATE
   useEffect(() => {
@@ -132,6 +144,8 @@ function App() {
 
   // COLLISION RISK CHANGE + EMERGENCY EVENT LOG
   const handleRiskChange = useCallback((data) => {
+    setCurrentHighRiskEvents(data.highRiskEvents || []);
+
     const count = data.highRiskCount;
 
     setHighRiskCount(count);
@@ -173,6 +187,17 @@ function App() {
       );
     }
   }, []);
+
+  // RESET MANOEUVRE AND DISMISS THE ENCOUNTER THAT CAUSED IT
+  function handleResetManeuver() {
+    const keysToDismiss = currentHighRiskEvents.map(getThreatKey);
+
+    setDismissedThreatKeys((previous) =>
+      Array.from(new Set([...previous, ...keysToDismiss]))
+    );
+
+    setActiveManeuver(null);
+  }
 
   // CONNECT ARDUINO HARDWARE
   async function handleConnectHardware() {
@@ -580,10 +605,13 @@ function App() {
                 activeManeuver={activeManeuver}
                 onRiskChange={handleRiskChange}
                 spawnedHighRisk={spawnedHighRisk}
+                manualEventId={manualEventId}
+                dismissedThreatKeys={dismissedThreatKeys}
               />
 
               <AvoidanceSimulation
                 setActiveManeuver={setActiveManeuver}
+                onResetManeuver={handleResetManeuver}
               />
             </div>
 
