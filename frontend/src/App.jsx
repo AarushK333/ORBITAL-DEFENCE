@@ -13,6 +13,7 @@ import {
   connectSerialAlert,
   syncHighRiskHardware,
 } from "./hardwareAlert";
+import { calculateTargetedManeuver } from "./maneuverPlanner";
 
 function getThreatKey(event) {
   return event.isSpawnedHighRisk
@@ -31,6 +32,9 @@ function App() {
   const [manualEventId, setManualEventId] = useState(0);
   const [dismissedThreatKeys, setDismissedThreatKeys] = useState([]);
   const [currentHighRiskEvents, setCurrentHighRiskEvents] = useState([]);
+  const [emergencyPopup, setEmergencyPopup] = useState(null);
+  const [countdown, setCountdown] = useState(5);
+  const triggeredThreatKeysRef = useRef(new Set());
   const [alertMuted, setAlertMuted] = useState(false);
   const [hardwareConnected, setHardwareConnected] = useState(false);
   const [hardwareError, setHardwareError] = useState(null);
@@ -188,16 +192,103 @@ function App() {
     }
   }, []);
 
+  // DISMISS A THREAT SO IT CANNOT IMMEDIATELY RE-TRIGGER
+  function dismissThreat(event) {
+    if (!event) return;
+
+    const key = getThreatKey(event);
+    triggeredThreatKeysRef.current.add(key);
+
+    setDismissedThreatKeys((previous) =>
+      previous.includes(key) ? previous : [...previous, key]
+    );
+  }
+
+  // EXECUTE THE SIMULATED TARGETED AVOIDANCE MANOEUVRE
+  function executeEmergencyManeuver(event) {
+    if (!event) return;
+
+    dismissThreat(event);
+
+    const maneuver = calculateTargetedManeuver(
+      event.satellite,
+      event.debris,
+      event.elapsedTime ?? 0
+    );
+
+    if (maneuver) {
+      setSelectedSatellite(event.satellite);
+      setActiveManeuver({
+        ...maneuver,
+        source: "EMERGENCY",
+      });
+    }
+
+    setEmergencyPopup(null);
+    setCountdown(5);
+  }
+
   // RESET MANOEUVRE AND DISMISS THE ENCOUNTER THAT CAUSED IT
   function handleResetManeuver() {
     const keysToDismiss = currentHighRiskEvents.map(getThreatKey);
+
+    keysToDismiss.forEach((key) =>
+      triggeredThreatKeysRef.current.add(key)
+    );
 
     setDismissedThreatKeys((previous) =>
       Array.from(new Set([...previous, ...keysToDismiss]))
     );
 
+    setEmergencyPopup(null);
+    setCountdown(5);
     setActiveManeuver(null);
   }
+
+  // WAIT FIVE SECONDS AFTER A NEW HIGH-RISK DETECTION BEFORE SHOWING THE POPUP
+  const pendingEmergencyEvent =
+    currentHighRiskEvents.find(
+      (event) => !dismissedThreatKeys.includes(getThreatKey(event))
+    ) || null;
+  const pendingThreatKey = pendingEmergencyEvent
+    ? getThreatKey(pendingEmergencyEvent)
+    : null;
+
+  useEffect(() => {
+    if (!pendingEmergencyEvent || !pendingThreatKey || activeManeuver) {
+      return;
+    }
+
+    if (triggeredThreatKeysRef.current.has(pendingThreatKey)) {
+      return;
+    }
+
+    triggeredThreatKeysRef.current.add(pendingThreatKey);
+
+    const eventSnapshot = pendingEmergencyEvent;
+    const timer = setTimeout(() => {
+      setEmergencyPopup(eventSnapshot);
+      setCountdown(5);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [pendingThreatKey, activeManeuver]);
+
+  // COUNT DOWN FOR FIVE SECONDS, THEN EXECUTE AUTOMATICALLY
+  useEffect(() => {
+    if (!emergencyPopup) return;
+
+    if (countdown <= 0) {
+      executeEmergencyManeuver(emergencyPopup);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setCountdown((previous) => previous - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [emergencyPopup, countdown]);
 
   // CONNECT ARDUINO HARDWARE
   async function handleConnectHardware() {
@@ -611,6 +702,7 @@ function App() {
 
               <AvoidanceSimulation
                 setActiveManeuver={setActiveManeuver}
+                activeManeuver={activeManeuver}
                 onResetManeuver={handleResetManeuver}
               />
             </div>
@@ -626,6 +718,49 @@ function App() {
           </div>
         </section>
       </main>
+
+      {/* AUTOMATIC HIGH-RISK EMERGENCY POPUP */}
+      {emergencyPopup && (
+        <div className="emergency-modal-backdrop">
+          <div
+            className="emergency-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="emergency-modal-title"
+          >
+            <div className="emergency-modal-icon">⚠</div>
+            <p className="emergency-modal-eyebrow">AUTOMATED COLLISION RESPONSE</p>
+            <h2 id="emergency-modal-title">HIGH RISK ENCOUNTER DETECTED</h2>
+            <p className="emergency-modal-pair">
+              {emergencyPopup.satellite} <span>/</span> {emergencyPopup.debris}
+            </p>
+            <div className="emergency-modal-details">
+              <div>
+                <span>PREDICTED SEPARATION</span>
+                <strong>{Number(emergencyPopup.closestDistance).toFixed(3)} model units</strong>
+              </div>
+              <div>
+                <span>TIME TO CLOSE APPROACH</span>
+                <strong>{emergencyPopup.closestTime} simulation seconds</strong>
+              </div>
+            </div>
+            <p className="emergency-modal-countdown">
+              SIMULATED AVOIDANCE MANOEUVRE IN
+              <strong>{countdown}</strong>
+              SECONDS
+            </p>
+            <button
+              className="emergency-modal-action"
+              onClick={() => executeEmergencyManeuver(emergencyPopup)}
+            >
+              EXECUTE MANOEUVRE NOW
+            </button>
+            <p className="emergency-modal-note">
+              Simulation only — this is not a real spacecraft command or operational burn recommendation.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* FOOTER */}
       <footer className="footer">
