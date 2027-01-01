@@ -709,7 +709,11 @@ function App() {
             </div>
 
             {/* MISSION PLANNING */}
-            <MissionPlanner />
+            <MissionPlanner
+              issOmm={issData?.omm}
+              issLoading={issLoading}
+              issError={issError}
+            />
 
             {/* EMERGENCY EVENT LOG */}
             <EmergencyEventLog events={riskEvents} />
