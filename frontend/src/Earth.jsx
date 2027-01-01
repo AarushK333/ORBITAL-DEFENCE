@@ -696,6 +696,7 @@ export default function Earth({
   earthMode,
   issOmm,
   realSatellites = [],
+  realDebris = [],
   onRealSatelliteSelect,
   trackingMode = "REAL",
 }) {
@@ -737,6 +738,7 @@ export default function Earth({
         onSelect={onSelect}
         activeManeuver={activeManeuver}
         realSatellites={realSatellites}
+        realDebris={realDebris}
         onRealSatelliteSelect={onRealSatelliteSelect}
         trackingMode={trackingMode}
       />
