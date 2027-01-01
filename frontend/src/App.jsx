@@ -452,15 +452,20 @@ function App() {
     setEarthMode(nextMode === "REAL" ? "REAL-TIME" : "DEMO");
   }
 
-  function navigateToSection(sectionId, navKey) {
+  function navigateToSection(sectionId, navKey, requiredMode = null) {
     setOpenUtilityPanel(null);
     setActiveNav(navKey);
-    window.requestAnimationFrame(() => {
+
+    if (requiredMode && trackingMode !== requiredMode) {
+      switchTrackingMode(requiredMode);
+    }
+
+    window.setTimeout(() => {
       document.getElementById(sectionId)?.scrollIntoView({
         behavior: "smooth",
         block: "start",
       });
-    });
+    }, requiredMode && trackingMode !== requiredMode ? 120 : 0);
   }
 
   // CONNECT ARDUINO HARDWARE
@@ -527,8 +532,8 @@ function App() {
 
           <button type="button" className={`nav-item ${activeNav === "overview" ? "active" : ""}`} onClick={() => navigateToSection("overview-section", "overview")}>◉ Overview</button>
           <button type="button" className={`nav-item ${activeNav === "earth" ? "active" : ""}`} onClick={() => navigateToSection("earth-monitor-section", "earth")}>◎ Earth Monitor</button>
-          <button type="button" className={`nav-item ${activeNav === "satellites" ? "active" : ""}`} onClick={() => navigateToSection("satellite-tracking-section", "satellites")}>✦ Satellite Tracking</button>
-          <button type="button" className={`nav-item ${activeNav === "debris" ? "active" : ""}`} onClick={() => navigateToSection("space-debris-section", "debris")}>◇ Space Debris</button>
+          <button type="button" className={`nav-item ${activeNav === "satellites" ? "active" : ""}`} onClick={() => navigateToSection("satellite-tracking-section", "satellites", "REAL")}>✦ Satellite Tracking</button>
+          <button type="button" className={`nav-item ${activeNav === "debris" ? "active" : ""}`} onClick={() => navigateToSection("space-debris-section", "debris", "REAL")}>◇ Space Debris</button>
           <button type="button" className={`nav-item ${activeNav === "collision" ? "active" : ""}`} onClick={() => navigateToSection("collision-analysis-section", "collision")}>⚠ Collision Analysis</button>
           <button type="button" className={`nav-item ${activeNav === "mission" ? "active" : ""}`} onClick={() => navigateToSection("mission-planning-section", "mission")}>⌁ Mission Planning</button>
 
