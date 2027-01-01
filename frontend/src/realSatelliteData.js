@@ -2,6 +2,7 @@
 // every two hours per catalog object and then propagated locally.
 const CACHE_PREFIX = "orbital-defence:celestrak-omm:";
 const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+const pendingRequests = new Map();
 
 export const TRACKED_SATELLITES = [
   {
@@ -85,42 +86,52 @@ async function fetchCatalogObject(metadata) {
     );
   }
 
-  const url =
-    `https://celestrak.org/NORAD/elements/gp.php?CATNR=${metadata.noradId}&FORMAT=JSON`;
+  const existingRequest = pendingRequests.get(metadata.noradId);
+  if (existingRequest) return existingRequest;
 
-  try {
-    const response = await fetch(url);
+  const request = (async () => {
+    const url =
+      `https://celestrak.org/NORAD/elements/gp.php?CATNR=${metadata.noradId}&FORMAT=JSON`;
 
-    if (!response.ok) {
-      throw new Error(`CelesTrak HTTP ${response.status}`);
-    }
+    try {
+      const response = await fetch(url);
 
-    const data = await response.json();
-    if (!Array.isArray(data) || data.length === 0) {
-      throw new Error("CelesTrak returned no orbital element data.");
-    }
+      if (!response.ok) {
+        throw new Error(`CelesTrak HTTP ${response.status}`);
+      }
 
-    const omm = data[0];
-    const fetchedAt = Date.now();
-    writeCache(metadata.noradId, { omm, fetchedAt });
+      const data = await response.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        throw new Error("CelesTrak returned no orbital element data.");
+      }
 
-    return toSatelliteRecord(
-      omm,
-      metadata,
-      "FRESH GP/OMM DATA",
-      fetchedAt
-    );
-  } catch (error) {
-    if (cached?.omm) {
+      const omm = data[0];
+      const fetchedAt = Date.now();
+      writeCache(metadata.noradId, { omm, fetchedAt });
+
       return toSatelliteRecord(
-        cached.omm,
+        omm,
         metadata,
-        "STALE CACHE — REFRESH FAILED",
-        cached.fetchedAt
+        "FRESH GP/OMM DATA",
+        fetchedAt
       );
+    } catch (error) {
+      if (cached?.omm) {
+        return toSatelliteRecord(
+          cached.omm,
+          metadata,
+          "STALE CACHE — REFRESH FAILED",
+          cached.fetchedAt
+        );
+      }
+      throw error;
+    } finally {
+      pendingRequests.delete(metadata.noradId);
     }
-    throw error;
-  }
+  })();
+
+  pendingRequests.set(metadata.noradId, request);
+  return request;
 }
 
 export async function fetchISSData() {
