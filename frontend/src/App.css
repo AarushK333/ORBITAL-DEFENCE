@@ -920,3 +920,160 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* AUTOMATIC EMERGENCY RESPONSE POPUP */
+.emergency-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(1, 7, 16, 0.82);
+  backdrop-filter: blur(7px);
+}
+
+.emergency-modal {
+  width: min(520px, 100%);
+  padding: 30px;
+  text-align: center;
+  color: #eaf5ff;
+  background: linear-gradient(155deg, #182235, #091321 72%);
+  border: 1px solid rgba(255, 65, 65, 0.8);
+  border-top: 4px solid #ff4545;
+  border-radius: 14px;
+  box-shadow: 0 0 55px rgba(255, 35, 35, 0.24);
+  animation: emergencyModalIn 0.25s ease-out;
+}
+
+.emergency-modal-icon {
+  color: #ff4545;
+  font-size: 42px;
+  line-height: 1;
+  margin-bottom: 12px;
+  animation: highRiskBlink 1s infinite;
+}
+
+.emergency-modal-eyebrow {
+  color: #ff8b8b !important;
+  font-size: 10px !important;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin: 0 0 10px !important;
+}
+
+.emergency-modal h2 {
+  color: #ff5555;
+  font-size: 21px;
+  letter-spacing: 1px;
+  margin: 0 0 14px;
+}
+
+.emergency-modal-pair {
+  color: #ffffff !important;
+  font-size: 18px !important;
+  font-weight: 800;
+  margin: 0 0 20px !important;
+}
+
+.emergency-modal-pair span {
+  color: #ff6666;
+  padding: 0 8px;
+}
+
+.emergency-modal-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  text-align: left;
+}
+
+.emergency-modal-details div {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 7px;
+}
+
+.emergency-modal-details span {
+  display: block;
+  color: #91a8c0;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  margin-bottom: 7px;
+}
+
+.emergency-modal-details strong {
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.emergency-modal-countdown {
+  color: #c9d8e8 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px 0 15px !important;
+  font-size: 10px !important;
+  letter-spacing: 1px;
+}
+
+.emergency-modal-countdown strong {
+  color: #ff5555;
+  font-size: 30px;
+  min-width: 30px;
+}
+
+.emergency-modal-action {
+  width: 100%;
+  padding: 14px 18px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #e33b3b, #9d1717);
+  border: 1px solid #ff7777;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.emergency-modal-action:hover {
+  background: linear-gradient(135deg, #ff5050, #c51e1e);
+  box-shadow: 0 0 20px rgba(255, 55, 55, 0.3);
+}
+
+.emergency-modal-note {
+  color: #8196aa !important;
+  font-size: 10px !important;
+  line-height: 1.5;
+  margin: 14px 0 0 !important;
+}
+
+@keyframes emergencyModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .emergency-modal {
+    padding: 22px 17px;
+  }
+
+  .emergency-modal-details {
+    grid-template-columns: 1fr;
+  }
+
+  .emergency-modal h2 {
+    font-size: 18px;
+  }
+}
