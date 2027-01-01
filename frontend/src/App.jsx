@@ -555,13 +555,12 @@ function App() {
                 {alertMuted ? "UNMUTE ALARM" : "MUTE ALARM"}
               </button>
 
-              <div className={`live-indicator ${highRiskAlert ? "high-risk-active" : ""}`}>
-  <span className="status-dot"></span>
-
-  {highRiskAlert
-    ? `HIGH RISK (${highRiskCount})`
-    : "LIVE MONITORING"}
-</div>
+              <div className={`live-indicator ${hardwareHighRisk ? "high-risk-active" : ""}`}>
+                <span className="status-dot"></span>
+                {hardwareHighRisk
+                  ? trackingMode === "REAL" ? "HIGH SCREENING ALERT" : `HIGH RISK (${highRiskCount})`
+                  : "LIVE MONITORING"}
+              </div>
             </div>
           </div>
 
@@ -571,41 +570,31 @@ function App() {
             </p>
           )}
 
-          {/* DASHBOARD HIGH-RISK ALERT */}
-          {highRiskAlert ? (
-            <div className="dashboard-risk-alert">
-              <div className="dashboard-risk-icon">⚠</div>
-
-              <div className="dashboard-risk-content">
-                <h3>HIGH RISK COLLISION ALERT</h3>
-
-                <p>
-                  {highRiskCount} high-risk encounter(s) currently detected.
-                </p>
-
-                <p>
-                  Affected Satellites:{" "}
-                  {highRiskSatellites
-                    .filter((name) => name !== "SIMULATED-SPAWN")
-                    .join(", ") || "Simulation alert active"}
-                </p>
-
-                {spawnedHighRisk && (
-                  <strong>
-                    MANUAL EMERGENCY SIMULATION ACTIVE
-                  </strong>
-                )}
+          {/* THE LARGE INLINE ALERT IS RESERVED FOR THE SIMULATION DEMO.
+              REAL-MODE ALERTS USE THE COMPACT BOTTOM-RIGHT NOTIFICATION. */}
+          {trackingMode === "SIMULATION" && (
+            highRiskAlert ? (
+              <div className="dashboard-risk-alert">
+                <div className="dashboard-risk-icon">⚠</div>
+                <div className="dashboard-risk-content">
+                  <h3>HIGH RISK COLLISION ALERT</h3>
+                  <p>{highRiskCount} high-risk encounter(s) currently detected.</p>
+                  <p>
+                    Affected Satellites:{" "}
+                    {highRiskSatellites
+                      .filter((name) => name !== "SIMULATED-SPAWN")
+                      .join(", ") || "Simulation alert active"}
+                  </p>
+                  {spawnedHighRisk && <strong>MANUAL EMERGENCY SIMULATION ACTIVE</strong>}
+                </div>
+                <div className="dashboard-risk-status">ALERT ACTIVE</div>
               </div>
-
-              <div className="dashboard-risk-status">
-                ALERT ACTIVE
+            ) : (
+              <div className="dashboard-risk-normal">
+                <span>●</span>
+                NO HIGH-RISK ENCOUNTERS — SYSTEM MONITORING
               </div>
-            </div>
-          ) : (
-            <div className="dashboard-risk-normal">
-              <span>●</span>
-              NO HIGH-RISK ENCOUNTERS — SYSTEM MONITORING
-            </div>
+            )
           )}
 
           {/* STATISTICS */}
@@ -630,14 +619,16 @@ function App() {
 
             <div className="stat-card">
               <span>COLLISION ALERTS</span>
-              <strong>{highRiskCount}</strong>
+              <strong>{trackingMode === "REAL" ? (realAssessmentHighRisk ? "1" : "0") : highRiskCount}</strong>
 
               <small>
-                {spawnedHighRisk
-                  ? "Simulated high-risk spawned"
-                  : highRiskAlert
-                    ? "High-risk encounter active"
-                    : "No high-risk alerts"}
+                {trackingMode === "REAL"
+                  ? realAssessmentHighRisk ? "Real-data screening alert active" : "No active screening alert"
+                  : spawnedHighRisk
+                    ? "Simulated high-risk spawned"
+                    : highRiskAlert
+                      ? "High-risk encounter active"
+                      : "No high-risk alerts"}
               </small>
             </div>
           </div>
