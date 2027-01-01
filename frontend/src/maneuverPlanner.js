@@ -1,8 +1,8 @@
 import { SATELLITES, DEBRIS_OBJECTS } from "./CollisionAnalysis";
 import { predictClosestApproach } from "./CollisionEngine";
 
-// Find the radial adjustment that maximizes separation for a specific pair.
-// This is a model-space simulation parameter, not a real orbital burn.
+// This radial adjustment is a model-space simulation parameter,
+// not a real orbital burn.
 export function calculateTargetedManeuver(
   satelliteName,
   debrisName,
@@ -10,26 +10,20 @@ export function calculateTargetedManeuver(
 ) {
   const satellite = SATELLITES.find((item) => item.name === satelliteName);
   const debris = DEBRIS_OBJECTS.find((item) => item.name === debrisName);
-
   if (!satellite || !debris) return null;
 
   const original = predictClosestApproach(satellite, debris, elapsedTime);
   let bestAdjustment = 0;
   let bestPrediction = original;
 
-  // Search a broad range in both radial directions.
+  // Test radial adjustments in both directions using the same refined predictor.
   for (let step = -150; step <= 150; step += 1) {
     const adjustment = step * 0.02;
     const newRadius = satellite.radius + adjustment;
     if (newRadius <= 0.2) continue;
 
-    const adjustedSatellite = {
-      ...satellite,
-      radius: newRadius,
-    };
-
     const prediction = predictClosestApproach(
-      adjustedSatellite,
+      { ...satellite, radius: newRadius },
       debris,
       elapsedTime
     );
@@ -46,13 +40,16 @@ export function calculateTargetedManeuver(
     }
   }
 
+  const improvement = bestPrediction.closestDistance - original.closestDistance;
+
   return {
     satellite: satelliteName,
     debris: debrisName,
     radialAdjustment: bestAdjustment,
     separationBefore: original.closestDistance,
     separationAfter: bestPrediction.closestDistance,
-    improvement: bestPrediction.closestDistance - original.closestDistance,
+    improvement,
+    improved: improvement > 1e-6,
     timeBefore: original.closestTime,
     timeAfter: bestPrediction.closestTime,
     riskBefore: original.riskLevel,
