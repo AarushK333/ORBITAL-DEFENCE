@@ -674,13 +674,15 @@ function RealSatelliteMarker({ satellite, onSelect }) {
 function RealSatelliteLayer({ satellites = [], onSelect }) {
   return (
     <group>
-      {satellites.map((satellite) => (
-        <RealSatelliteMarker
-          key={satellite.noradId}
-          satellite={satellite}
-          onSelect={onSelect}
-        />
-      ))}
+      {satellites
+        .filter((satellite) => Number(satellite.noradId) !== 25544)
+        .map((satellite) => (
+          <RealSatelliteMarker
+            key={satellite.noradId}
+            satellite={satellite}
+            onSelect={onSelect}
+          />
+        ))}
     </group>
   );
 }
