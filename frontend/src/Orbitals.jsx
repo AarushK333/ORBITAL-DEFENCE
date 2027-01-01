@@ -612,7 +612,7 @@ function OrbitalSatellite({
 
       {/* MOVING SATELLITE */}
 
-      <group ref={satelliteRef} scale={0.38}>
+      <group ref={satelliteRef} scale={0.418}>
         <SatelliteModel
           satelliteName={satelliteName}
           onSelect={onSelect}
@@ -645,7 +645,7 @@ function RealSatelliteMarker({ satellite, onSelect }) {
       >
         <CatalogSatelliteModel
           noradId={satellite.noradId}
-          scale={satellite.noradId === 25544 ? 0.24 : 0.32}
+          scale={satellite.noradId === 25544 ? 0.2808 : 0.352}
         />
         <mesh>
           <sphereGeometry args={[0.055, 12, 12]} />
