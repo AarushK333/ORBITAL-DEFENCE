@@ -43,6 +43,13 @@ export default function RealCollisionAssessment({
     }
   }, [satellites, selectedSatellite, selectedSatelliteId, onSatelliteSelect]);
 
+  // Clear stale results and active hardware alerts when a different satellite is selected.
+  useEffect(() => {
+    setAssessment(null);
+    setAssessmentError("");
+    onAssessmentChange(null);
+  }, [selectedSatelliteId]);
+
   function handleSatelliteChange(event) {
     onSatelliteSelect(event.target.value);
     setAssessment(null);
