@@ -8,8 +8,9 @@ import CollisionAnalysis from "./CollisionAnalysis";
 import AvoidanceSimulation from "./AvoidanceSimulation";
 import EmergencyEventLog from "./EmergencyEventLog";
 import MissionPlanner from "./MissionPlanner";
-import { fetchISSData } from "./realSatelliteData";
-import { calculateISSPosition } from "./issPosition";
+import { fetchISSData, fetchTrackedSatellites } from "./realSatelliteData";
+import { calculateISSPosition, calculateSatellitePosition } from "./issPosition";
+import SatelliteIntelligence from "./SatelliteIntelligence";
 import {
   connectSerialAlert,
   syncHighRiskHardware,
@@ -50,6 +51,11 @@ function App() {
   const [issError, setIssError] = useState(null);
   const [issPosition, setIssPosition] = useState(null);
   const [positionError, setPositionError] = useState(null);
+  const [trackedSatellites, setTrackedSatellites] = useState([]);
+  const [trackedPositions, setTrackedPositions] = useState({});
+  const [trackedLoading, setTrackedLoading] = useState(true);
+  const [trackedErrors, setTrackedErrors] = useState([]);
+  const [selectedTrackedSatelliteId, setSelectedTrackedSatelliteId] = useState("25544");
 
   const highRiskAlert = highRiskCount > 0;
 
@@ -107,6 +113,60 @@ function App() {
 
     return () => clearInterval(interval);
   }, [issData]);
+
+  // FETCH THE REAL SATELLITE CATALOGUE (GP/OMM RECORDS ARE CACHED FOR TWO HOURS)
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadTrackedSatellites() {
+      try {
+        setTrackedLoading(true);
+        const result = await fetchTrackedSatellites();
+        if (isMounted) {
+          setTrackedSatellites(result.satellites);
+          setTrackedErrors(result.errors);
+          if (
+            !result.satellites.some(
+              (satellite) => String(satellite.noradId) === selectedTrackedSatelliteId
+            )
+          ) {
+            setSelectedTrackedSatelliteId(String(result.satellites[0].noradId));
+          }
+        }
+      } catch (error) {
+        if (isMounted) setTrackedErrors([error.message]);
+      } finally {
+        if (isMounted) setTrackedLoading(false);
+      }
+    }
+
+    loadTrackedSatellites();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // PROPAGATE EACH CACHED ORBITAL ELEMENT SET LOCALLY ONCE PER SECOND
+  useEffect(() => {
+    if (trackedSatellites.length === 0) return;
+
+    function updateTrackedPositions() {
+      const nextPositions = {};
+      trackedSatellites.forEach((satellite) => {
+        try {
+          nextPositions[String(satellite.noradId)] =
+            calculateSatellitePosition(satellite.omm);
+        } catch (error) {
+          console.error(`Position calculation failed for ${satellite.shortName}:`, error);
+        }
+      });
+      setTrackedPositions(nextPositions);
+    }
+
+    updateTrackedPositions();
+    const interval = setInterval(updateTrackedPositions, 1000);
+    return () => clearInterval(interval);
+  }, [trackedSatellites]);
 
   // SHORTCUT: SHIFT + H OR ALT + H
   // TO SPAWN/CLEAR A SIMULATED HIGH-RISK ALERT
@@ -532,6 +592,8 @@ function App() {
                   earthRotation={issPosition?.gmst ?? 0}
                   earthMode={earthMode}
                   issOmm={issData?.omm}
+                  realSatellites={trackedSatellites.map((satellite) => ({ ...satellite, position: trackedPositions[String(satellite.noradId)] }))}
+                  onRealSatelliteSelect={setSelectedTrackedSatelliteId}
                 />
               </Canvas>
             </div>
@@ -598,6 +660,15 @@ function App() {
                 </>
               )}
             </div>
+
+            <SatelliteIntelligence
+              satellites={trackedSatellites}
+              positions={trackedPositions}
+              loading={trackedLoading}
+              errors={trackedErrors}
+              selectedId={selectedTrackedSatelliteId}
+              onSelect={setSelectedTrackedSatelliteId}
+            />
 
             {/* SELECTED SATELLITE */}
             {selectedSatellite && (
