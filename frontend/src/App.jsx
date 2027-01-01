@@ -43,6 +43,7 @@ function App() {
   const [alertMuted, setAlertMuted] = useState(false);
   const [hardwareConnected, setHardwareConnected] = useState(false);
   const [hardwareError, setHardwareError] = useState(null);
+  const [realAssessmentHighRisk, setRealAssessmentHighRisk] = useState(false);
 
   // EMERGENCY EVENT LOG
   const [riskEvents, setRiskEvents] = useState([]);
@@ -67,6 +68,7 @@ function App() {
   const [trackedDebrisErrors, setTrackedDebrisErrors] = useState([]);
 
   const highRiskAlert = highRiskCount > 0;
+  const hardwareHighRisk = trackingMode === "REAL" ? realAssessmentHighRisk : highRiskAlert;
 
   // FETCH ISS DATA
   useEffect(() => {
@@ -274,11 +276,11 @@ function App() {
 
   // SYNC BUZZER + LED WITH HIGH-RISK STATE
   useEffect(() => {
-    syncHighRiskHardware(highRiskAlert, alertMuted).catch((error) => {
+    syncHighRiskHardware(hardwareHighRisk, alertMuted).catch((error) => {
       console.error("Hardware alert error:", error);
       setHardwareError(error.message);
     });
-  }, [highRiskAlert, alertMuted]);
+  }, [hardwareHighRisk, alertMuted, hardwareConnected]);
 
   // COLLISION RISK CHANGE + EMERGENCY EVENT LOG
   const handleRiskChange = useCallback((data) => {
@@ -427,6 +429,7 @@ function App() {
   // SWITCH BETWEEN REAL CATALOGUE TRACKING AND THE ORIGINAL SIMULATION
   function switchTrackingMode(nextMode) {
     if (nextMode === trackingMode) return;
+    setRealAssessmentHighRisk(false);
     if (nextMode === "REAL") {
       setSpawnedHighRisk(false);
       setActiveManeuver(null);
@@ -767,6 +770,7 @@ function App() {
               debris={trackedDebrisDisplay}
               loading={trackedLoading || trackedDebrisLoading}
               errors={[...trackedErrors, ...trackedDebrisErrors]}
+              onAssessmentChange={setRealAssessmentHighRisk}
             />
             </>
             )}
