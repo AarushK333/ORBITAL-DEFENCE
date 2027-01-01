@@ -143,7 +143,7 @@ export default function MissionPlanner({ issOmm, issLoading = false, issError = 
     if (!issOmm) {
       setWindowError(issLoading
         ? "Waiting for live ISS orbital elements. Try again when data loading finishes."
-        : "Live ISS orbital elements are unavailable. A hybrid launch-window screening cannot be calculated right now.");
+        : `Live ISS orbital elements are unavailable${issError ? `: ${issError}` : "."} A hybrid launch-window screening cannot be calculated right now.`);
       return;
     }
 
@@ -370,7 +370,7 @@ export default function MissionPlanner({ issOmm, issLoading = false, issError = 
                   <span>Each block = 10 minutes</span>
                 </div>
                 <div className="launch-timeline-track">
-                  {windowResults.samples.slice(0, 168).map((sample, index) => (
+                  {windowResults.samples.map((sample, index) => (
                     <span
                       key={sample.timestamp}
                       title={`${new Date(sample.timestamp).toISOString()} · ${sample.riskLevel}`}
