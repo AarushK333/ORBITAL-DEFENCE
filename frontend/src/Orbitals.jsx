@@ -2,6 +2,7 @@
 import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { CatalogSatelliteModel } from "./SatelliteModels";
 
 // ==========================================
 // DETAILED SPACECRAFT MODEL
@@ -632,19 +633,39 @@ function RealSatelliteMarker({ satellite, onSelect }) {
   const vector = new THREE.Vector3(eci.x, eci.z, -eci.y);
   const radius = (vector.length() / 6371) * 2 + 0.04;
   const markerPosition = vector.normalize().multiplyScalar(radius);
+  const satelliteId = String(satellite.noradId);
 
   return (
     <group position={markerPosition}>
-      <mesh onClick={(event) => {
-        event.stopPropagation();
-        onSelect?.(String(satellite.noradId));
-      }}>
-        <sphereGeometry args={[0.035, 12, 12]} />
-        <meshBasicMaterial color="#45f2c2" />
-      </mesh>
+      <group
+        onClick={(event) => {
+          event.stopPropagation();
+          onSelect?.(satelliteId);
+        }}
+      >
+        <CatalogSatelliteModel
+          noradId={satellite.noradId}
+          scale={satellite.noradId === 25544 ? 0.72 : 1}
+        />
+        <mesh>
+          <sphereGeometry args={[0.055, 12, 12]} />
+          <meshBasicMaterial
+            color="#45f2c2"
+            transparent
+            opacity={0.001}
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
       <mesh>
-        <ringGeometry args={[0.045, 0.052, 24]} />
-        <meshBasicMaterial color="#45f2c2" transparent opacity={0.8} side={THREE.DoubleSide} />
+        <ringGeometry args={[0.09, 0.098, 32]} />
+        <meshBasicMaterial
+          color="#45f2c2"
+          transparent
+          opacity={0.55}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
       </mesh>
     </group>
   );
