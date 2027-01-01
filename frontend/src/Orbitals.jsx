@@ -622,12 +622,57 @@ function OrbitalSatellite({
 }
 
 // ==========================================
+// REAL SATELLITE MARKERS (SGP4-PROPAGATED ECI POSITIONS)
+// ==========================================
+
+function RealSatelliteMarker({ satellite, onSelect }) {
+  const eci = satellite.position?.eciPosition;
+  if (!eci) return null;
+
+  const vector = new THREE.Vector3(eci.x, eci.z, -eci.y);
+  const radius = (vector.length() / 6371) * 2 + 0.04;
+  const markerPosition = vector.normalize().multiplyScalar(radius);
+
+  return (
+    <group position={markerPosition}>
+      <mesh onClick={(event) => {
+        event.stopPropagation();
+        onSelect?.(String(satellite.noradId));
+      }}>
+        <sphereGeometry args={[0.035, 12, 12]} />
+        <meshBasicMaterial color="#45f2c2" />
+      </mesh>
+      <mesh>
+        <ringGeometry args={[0.045, 0.052, 24]} />
+        <meshBasicMaterial color="#45f2c2" transparent opacity={0.8} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+function RealSatelliteLayer({ satellites = [], onSelect }) {
+  return (
+    <group>
+      {satellites.map((satellite) => (
+        <RealSatelliteMarker
+          key={satellite.noradId}
+          satellite={satellite}
+          onSelect={onSelect}
+        />
+      ))}
+    </group>
+  );
+}
+
+// ==========================================
 // MAIN ORBITAL SYSTEM
 // ==========================================
 
 export default function Orbitals({
   onSelect,
   activeManeuver,
+  realSatellites = [],
+  onRealSatelliteSelect,
 }) {
   return (
     <group>
@@ -662,6 +707,12 @@ export default function Orbitals({
         satelliteName="ORBIT-03"
         onSelect={onSelect}
         activeManeuver={activeManeuver}
+      />
+
+      {/* REAL CATALOGUE OBJECTS — SEPARATE FROM THE SIMULATED ORBIT SET */}
+      <RealSatelliteLayer
+        satellites={realSatellites}
+        onSelect={onRealSatelliteSelect}
       />
     </group>
   );
