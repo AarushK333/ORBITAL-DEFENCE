@@ -27,6 +27,7 @@ function App() {
   const [selectedSatellite, setSelectedSatellite] = useState(null);
   const [activeManeuver, setActiveManeuver] = useState(null);
   const [earthMode, setEarthMode] = useState("DEMO");
+  const [trackingMode, setTrackingMode] = useState("REAL");
 
   const [highRiskCount, setHighRiskCount] = useState(0);
   const [highRiskSatellites, setHighRiskSatellites] = useState([]);
@@ -172,6 +173,7 @@ function App() {
   // TO SPAWN/CLEAR A SIMULATED HIGH-RISK ALERT
   useEffect(() => {
     function handleKeyDown(event) {
+      if (trackingMode !== "SIMULATION") return;
       const target = event.target;
 
       const isTyping =
@@ -197,7 +199,7 @@ function App() {
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [spawnedHighRisk]);
+  }, [spawnedHighRisk, trackingMode]);
 
   // SYNC BUZZER + LED WITH HIGH-RISK STATE
   useEffect(() => {
@@ -350,6 +352,25 @@ function App() {
 
     return () => clearTimeout(timer);
   }, [emergencyPopup, countdown]);
+
+  // SWITCH BETWEEN REAL CATALOGUE TRACKING AND THE ORIGINAL SIMULATION
+  function switchTrackingMode(nextMode) {
+    if (nextMode === trackingMode) return;
+    if (nextMode === "REAL") {
+      setSpawnedHighRisk(false);
+      setActiveManeuver(null);
+      setEmergencyPopup(null);
+      setCountdown(5);
+      setHighRiskCount(0);
+      setHighRiskSatellites([]);
+      setCurrentHighRiskEvents([]);
+      setDismissedThreatKeys([]);
+      triggeredThreatKeysRef.current.clear();
+      previousRiskState.current = false;
+      setSelectedSatellite(null);
+    }
+    setTrackingMode(nextMode);
+  }
 
   // CONNECT ARDUINO HARDWARE
   async function handleConnectHardware() {
@@ -554,7 +575,18 @@ function App() {
                 <h3>Earth Orbital Monitor</h3>
               </div>
 
+              <div className="tracking-mode-controls">
+                <span className="tracking-mode-label">TRACKING MODE</span>
+                <button className={trackingMode === "REAL" ? "mode-btn active" : "mode-btn"} onClick={() => switchTrackingMode("REAL")}>
+                  REAL SATELLITES
+                </button>
+                <button className={trackingMode === "SIMULATION" ? "mode-btn active" : "mode-btn"} onClick={() => switchTrackingMode("SIMULATION")}>
+                  SIMULATION DEMO
+                </button>
+              </div>
+
               <div className="earth-mode-controls">
+                <span className="earth-rotation-label">EARTH ROTATION</span>
                 <button
                   className={
                     earthMode === "DEMO"
@@ -563,7 +595,7 @@ function App() {
                   }
                   onClick={() => setEarthMode("DEMO")}
                 >
-                  DEMO MODE
+                  DEMO ROTATION
                 </button>
 
                 <button
@@ -574,7 +606,7 @@ function App() {
                   }
                   onClick={() => setEarthMode("REAL-TIME")}
                 >
-                  REAL-TIME
+                  REAL-TIME ROTATION
                 </button>
               </div>
             </div>
@@ -591,6 +623,7 @@ function App() {
                   issPosition={issPosition}
                   earthRotation={issPosition?.gmst ?? 0}
                   earthMode={earthMode}
+                  trackingMode={trackingMode}
                   issOmm={issData?.omm}
                   realSatellites={trackedSatellites.map((satellite) => ({ ...satellite, position: trackedPositions[String(satellite.noradId)] }))}
                   onRealSatelliteSelect={setSelectedTrackedSatelliteId}
@@ -598,7 +631,8 @@ function App() {
               </Canvas>
             </div>
 
-            {/* LIVE ISS TRACKING */}
+            {/* REAL SATELLITE DATA PANELS */}
+            {trackingMode === "REAL" && (
             <div className="iss-panel">
               <h3>LIVE ISS TRACKING</h3>
 
@@ -669,9 +703,10 @@ function App() {
               selectedId={selectedTrackedSatelliteId}
               onSelect={setSelectedTrackedSatelliteId}
             />
+            )}
 
-            {/* SELECTED SATELLITE */}
-            {selectedSatellite && (
+            {/* SELECTED SIMULATED SATELLITE */}
+            {trackingMode === "SIMULATION" && selectedSatellite && (
               <div className="satellite-info">
                 <h3>SELECTED SATELLITE</h3>
                 <h2>{selectedSatellite}</h2>
@@ -740,26 +775,37 @@ function App() {
               </div>
             )}
 
-            {/* DEBRIS INFORMATION */}
-            <div className="debris-info">
-              <h3>SPACE DEBRIS MONITOR</h3>
-              <h2>06 TRACKED OBJECTS</h2>
-              <p>Tracking Status: Active Simulation</p>
-              <p>Object Type: Orbital Debris</p>
-              <p>Data Source: Simulated Environment</p>
-            </div>
+            {/* MODE-SPECIFIC OBJECT STATUS */}
+            {trackingMode === "SIMULATION" ? (
+              <div className="debris-info">
+                <h3>SPACE DEBRIS MONITOR</h3>
+                <h2>06 SIMULATED OBJECTS</h2>
+                <p>Tracking Status: Active Simulation</p>
+                <p>Object Type: Orbital Debris</p>
+                <p>Data Source: Simulated Environment</p>
+              </div>
+            ) : (
+              <div className="debris-info">
+                <h3>REAL OBJECT MONITOR</h3>
+                <h2>{trackedSatellites.length} CATALOGUE OBJECTS</h2>
+                <p>Tracking Status: {trackedLoading ? "Retrieving orbital elements" : trackedSatellites.length ? "Orbital propagation active" : "Data unavailable"}</p>
+                <p>Object Type: Publicly catalogued satellites</p>
+                <p>Data Source: CelesTrak GP/OMM · SGP4 propagation</p>
+              </div>
+            )}
 
             {/* EARTH FOOTER */}
             <div className="earth-footer">
               <span>VIEW: GLOBAL</span>
-              <span>MODE: SIMULATION</span>
-              <span>DATA: NOT CONNECTED</span>
+              <span>MODE: {trackingMode === "REAL" ? "REAL SATELLITE TRACKING" : "SIMULATION DEMO"}</span>
+              <span>DATA: {trackingMode === "REAL" ? "CELESTRAK GP/OMM" : "SIMULATED ENVIRONMENT"}</span>
             </div>
           </div>
 
           {/* BOTTOM PANELS */}
           <div className="bottom-grid">
-            {/* COLLISION RISK ASSESSMENT */}
+            {/* SIMULATION-ONLY COLLISION AND AVOIDANCE SYSTEM */}
+            {trackingMode === "SIMULATION" && (
             <div className="info-panel">
               <h3>Collision Risk Assessment</h3>
               <p>Waiting for orbital data and analysis.</p>
@@ -778,6 +824,7 @@ function App() {
                 onResetManeuver={handleResetManeuver}
               />
             </div>
+            )}
 
             {/* MISSION PLANNING */}
             <MissionPlanner
@@ -793,7 +840,7 @@ function App() {
       </main>
 
       {/* AUTOMATIC HIGH-RISK EMERGENCY POPUP */}
-      {emergencyPopup && (
+      {trackingMode === "SIMULATION" && emergencyPopup && (
         <div className="emergency-modal-backdrop">
           <div
             className="emergency-modal"
