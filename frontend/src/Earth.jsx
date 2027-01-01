@@ -117,7 +117,7 @@ function ISSModel({ position }) {
     <group
       position={markerPosition}
       quaternion={orientation}
-      scale={0.65}
+      scale={0.25}
     >
       {/* CENTRAL STATION MODULE */}
       <mesh>
