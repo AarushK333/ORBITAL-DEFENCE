@@ -7,6 +7,7 @@ import Earth from "./Earth";
 import CollisionAnalysis from "./CollisionAnalysis";
 import AvoidanceSimulation from "./AvoidanceSimulation";
 import EmergencyEventLog from "./EmergencyEventLog";
+import MissionPlanner from "./MissionPlanner";
 import { fetchISSData } from "./realSatelliteData";
 import { calculateISSPosition } from "./issPosition";
 import {
@@ -708,10 +709,7 @@ function App() {
             </div>
 
             {/* MISSION PLANNING */}
-            <div className="info-panel">
-              <h3>Mission Planning</h3>
-              <p>Mission simulation module not initialized.</p>
-            </div>
+            <MissionPlanner />
 
             {/* EMERGENCY EVENT LOG */}
             <EmergencyEventLog events={riskEvents} />
