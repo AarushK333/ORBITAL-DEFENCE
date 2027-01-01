@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { predictClosestApproach } from "./CollisionEngine";
 import { analyzeCollisionRisk } from "./RiskAnalysis";
@@ -41,10 +40,18 @@ const debrisObjects = [
   { name: "DEBRIS-06", radius: 3.6, speed: 0.18, phase: 3, inclination: 0.3, ascendingNode: 0.18 },
 ];
 
+function getThreatKey(event) {
+  return event.isSpawnedHighRisk
+    ? `manual:${event.manualEventId}:${event.satellite}:${event.debris}`
+    : `natural:${event.satellite}:${event.debris}`;
+}
+
 export default function CollisionAnalysis({
   activeManeuver,
   onRiskChange,
   spawnedHighRisk = false,
+  manualEventId = 0,
+  dismissedThreatKeys = [],
 }) {
   const [elapsedTime, setElapsedTime] = useState(0);
 
@@ -64,6 +71,7 @@ export default function CollisionAnalysis({
     moderateRiskCount,
     lowRiskCount,
     highRiskSatellites,
+    highRiskEvents,
   } = useMemo(() => {
     const results = [];
 
@@ -112,24 +120,30 @@ export default function CollisionAnalysis({
         recommendation:
           "Initiate collision avoidance analysis and evaluate a simulated orbital manoeuvre.",
         isSpawnedHighRisk: true,
+        manualEventId,
       });
     }
 
+    // REMOVE ENCOUNTERS THAT THE USER HAS DISMISSED
+    const visibleResults = analyzed.filter(
+      (item) => !dismissedThreatKeys.includes(getThreatKey(item))
+    );
+
     // SORT CLOSEST APPROACHES FIRST
-    analyzed.sort(
+    visibleResults.sort(
       (a, b) => a.closestDistance - b.closestDistance
     );
 
-    // COUNT RISK CATEGORIES
-    const detectedHigh = analyzed.filter(
+    // COUNT RISK CATEGORIES AFTER DISMISSALS
+    const detectedHigh = visibleResults.filter(
       (item) => item.riskLevel === "HIGH"
     );
 
-    const moderateCount = analyzed.filter(
+    const moderateCount = visibleResults.filter(
       (item) => item.riskLevel === "MODERATE"
     ).length;
 
-    const lowCount = analyzed.filter(
+    const lowCount = visibleResults.filter(
       (item) => item.riskLevel === "LOW"
     ).length;
 
@@ -138,18 +152,38 @@ export default function CollisionAnalysis({
       detectedHigh.map((item) => item.satellite)
     );
 
-    if (spawnedHighRisk) {
+    if (
+      spawnedHighRisk &&
+      !dismissedThreatKeys.includes(
+        `manual:${manualEventId}:ORBIT-01:DEBRIS-02`
+      )
+    ) {
       satSet.add("SIMULATED-SPAWN");
     }
 
+    const events = detectedHigh.map((item) => ({
+      ...item,
+      elapsedTime,
+      manualEventId: item.isSpawnedHighRisk
+        ? manualEventId
+        : undefined,
+    }));
+
     return {
-      analyzedResults: analyzed,
+      analyzedResults: visibleResults,
       highRiskCount: detectedHigh.length,
       moderateRiskCount: moderateCount,
       lowRiskCount: lowCount,
       highRiskSatellites: Array.from(satSet),
+      highRiskEvents: events,
     };
-  }, [activeManeuver, elapsedTime, spawnedHighRisk]);
+  }, [
+    activeManeuver,
+    elapsedTime,
+    spawnedHighRisk,
+    manualEventId,
+    dismissedThreatKeys,
+  ]);
 
   // SEND RISK INFORMATION TO APP.JSX
   useEffect(() => {
@@ -159,8 +193,14 @@ export default function CollisionAnalysis({
       hasHighRisk: highRiskCount > 0,
       highRiskCount,
       highRiskSatellites,
+      highRiskEvents,
     });
-  }, [highRiskCount, highRiskSatellites, onRiskChange]);
+  }, [
+    highRiskCount,
+    highRiskSatellites,
+    highRiskEvents,
+    onRiskChange,
+  ]);
 
   return (
     <div className="info-panel collision-panel">
@@ -187,17 +227,13 @@ export default function CollisionAnalysis({
 
       {/* COLLISION RESULTS */}
       {analyzedResults.slice(0, 5).map((result) => (
-        <div className="collision-result">
-          key={`${result.satellite}-${result.debris}-${
-            result.isSpawnedHighRisk ? "manual" : "predicted"
-          }`}
-        
+        <div
+          className="collision-result"
+          key={getThreatKey(result)}
+        >
           <h4>
             {result.satellite} / {result.debris}
           </h4>
-
-          {/* MANUAL ALERT LABEL */}
-          
 
           <p>
             Closest Separation: {result.closestDistance.toFixed(3)} model units
@@ -211,13 +247,10 @@ export default function CollisionAnalysis({
             {result.riskLevel} RISK
           </strong>
 
-          {/* RISK ANALYSIS */}
           <div className="ai-risk-details">
             <h4>AI RISK ANALYSIS</h4>
 
-            <p>
-              Risk Score: {result.riskScore}/100
-            </p>
+            <p>Risk Score: {result.riskScore}/100</p>
 
             <div className="risk-score-track">
               <div
@@ -228,13 +261,8 @@ export default function CollisionAnalysis({
               />
             </div>
 
-            <p>
-              Analysis: {result.explanation}
-            </p>
-
-            <p>
-              Recommendation: {result.recommendation}
-            </p>
+            <p>Analysis: {result.explanation}</p>
+            <p>Recommendation: {result.recommendation}</p>
           </div>
         </div>
       ))}
