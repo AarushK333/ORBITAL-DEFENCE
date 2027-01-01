@@ -1846,3 +1846,34 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* REAL TRACKING / SIMULATION MODE SELECTOR */
+.tracking-mode-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.tracking-mode-label,
+.earth-rotation-label {
+  color: #7f9bb5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-right: 4px;
+}
+.earth-mode-controls .earth-rotation-label {
+  align-self: center;
+}
+@media (max-width: 650px) {
+  .tracking-mode-controls {
+    justify-content: flex-start;
+  }
+  .tracking-mode-label,
+  .earth-rotation-label {
+    width: 100%;
+  }
+}
