@@ -12,6 +12,7 @@ import { fetchISSData, fetchTrackedSatellites, fetchTrackedDebris } from "./real
 import { calculateISSPosition, calculateSatellitePosition } from "./issPosition";
 import SatelliteIntelligence from "./SatelliteIntelligence";
 import RealDebrisMonitor from "./RealDebrisMonitor";
+import RealCollisionAssessment from "./RealCollisionAssessment";
 import {
   connectSerialAlert,
   syncHighRiskHardware,
@@ -759,6 +760,13 @@ function App() {
               groups={trackedDebrisGroups}
               loading={trackedDebrisLoading}
               errors={trackedDebrisErrors}
+            />
+
+            <RealCollisionAssessment
+              satellites={trackedSatellites}
+              debris={trackedDebrisDisplay}
+              loading={trackedLoading || trackedDebrisLoading}
+              errors={[...trackedErrors, ...trackedDebrisErrors]}
             />
             </>
             )}
