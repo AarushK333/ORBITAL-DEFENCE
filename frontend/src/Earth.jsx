@@ -677,8 +677,8 @@ function Planet({
 
       </group>
 
-      {/* INDEPENDENT ISS POSITION */}
-      <ISSModel position={issPosition} />
+      {/* INDEPENDENT ISS POSITION — REAL TRACKING VIEW */}
+      {trackingMode === "REAL" && <ISSModel position={issPosition} />}
     </group>
   );
 }
@@ -696,6 +696,7 @@ export default function Earth({
   issOmm,
   realSatellites = [],
   onRealSatelliteSelect,
+  trackingMode = "REAL",
 }) {
   return (
     <>
@@ -727,18 +728,19 @@ export default function Earth({
       />
 
       {/* ISS ORBITAL TRAJECTORY */}
-      <ISSTrail omm={issOmm} />
+      {trackingMode === "REAL" && <ISSTrail omm={issOmm} />}
 
-      {/* ORBITING SATELLITES */}
+      {/* SELECT THE REAL CATALOGUE OR THE ORIGINAL SIMULATION */}
       <Orbitals
         onSelect={onSelect}
         activeManeuver={activeManeuver}
         realSatellites={realSatellites}
         onRealSatelliteSelect={onRealSatelliteSelect}
+        trackingMode={trackingMode}
       />
 
-      {/* SPACE DEBRIS */}
-      <Debris />
+      {/* SIMULATED DEBRIS IS KEPT OUT OF THE REAL TRACKING VIEW */}
+      {trackingMode === "SIMULATION" && <Debris />}
 
       {/* CAMERA CONTROLS */}
       <OrbitControls
