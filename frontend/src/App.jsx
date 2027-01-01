@@ -586,31 +586,6 @@ function App() {
                   SIMULATION DEMO
                 </button>
               </div>
-
-              <div className="earth-mode-controls">
-                <span className="earth-rotation-label">EARTH ROTATION</span>
-                <button
-                  className={
-                    trackingMode === "SIMULATION"
-                      ? "mode-btn active"
-                      : "mode-btn"
-                  }
-                  onClick={() => switchTrackingMode("SIMULATION")}
-                >
-                  DEMO ROTATION
-                </button>
-
-                <button
-                  className={
-                    trackingMode === "REAL"
-                      ? "mode-btn active"
-                      : "mode-btn"
-                  }
-                  onClick={() => switchTrackingMode("REAL")}
-                >
-                  REAL-TIME ROTATION
-                </button>
-              </div>
             </div>
 
             {/* 3D EARTH VIEWER */}
