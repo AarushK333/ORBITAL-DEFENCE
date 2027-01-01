@@ -2219,3 +2219,198 @@ body {
   .real-collision-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .real-collision-run { width: 100%; }
 }
+
+
+/* COMPACT SELECTABLE REAL COLLISION CENTRE */
+.real-collision-compact-controls {
+  align-items: flex-end;
+}
+.real-collision-select-wrap {
+  display: flex;
+  flex: 1 1 280px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+.real-collision-select-wrap strong {
+  color: #dcecf8;
+  font-size: 10px;
+}
+.real-collision-select-wrap select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  color: #eaf5ff;
+  background: #071321;
+  border: 1px solid #31546d;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.real-collision-select-wrap > span {
+  color: #7e97ad;
+  font-size: 9px;
+}
+.real-collision-results {
+  margin-top: 14px;
+}
+.real-collision-results-heading,
+.real-collision-result-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.real-collision-results-heading > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+.real-collision-results-heading > div > span,
+.real-collision-result-list-heading > span {
+  color: #7e97ad;
+  font-size: 8px;
+  letter-spacing: .7px;
+}
+.real-collision-results-heading > div > strong {
+  color: #eaf5ff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.real-collision-result-count {
+  flex-shrink: 0;
+  color: #64d9ed;
+  font-size: 9px;
+}
+.real-collision-result-list {
+  margin-top: 13px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.real-collision-result-list-heading {
+  padding: 10px 12px;
+  color: #cce5f4;
+  background: rgba(255,255,255,.025);
+  font-size: 9px;
+}
+.real-collision-result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(120px, .9fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+.real-collision-result-object,
+.real-collision-result-distance {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.real-collision-result-object strong,
+.real-collision-result-distance strong {
+  color: #e0edf7;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.real-collision-result-object span,
+.real-collision-result-distance span {
+  color: #7891a7;
+  font-size: 8px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+  .real-collision-result-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .real-collision-result-distance {
+    grid-column: 1;
+  }
+  .real-collision-result-row > .real-collision-level {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* BOTTOM-RIGHT REAL ORBITAL HIGH-SCREENING NOTIFICATION */
+.real-collision-toast {
+  position: fixed;
+  z-index: 10000;
+  right: 22px;
+  bottom: 22px;
+  width: min(370px, calc(100vw - 32px));
+  padding: 16px;
+  color: #f4f7fb;
+  background: linear-gradient(145deg, #24141a, #101b2b);
+  border: 1px solid rgba(255, 76, 88, .75);
+  border-radius: 10px;
+  box-shadow: 0 12px 42px rgba(0,0,0,.55), 0 0 24px rgba(255,60,70,.13);
+  animation: realCollisionToastIn .25s ease-out;
+}
+.real-collision-toast-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.real-collision-toast-icon {
+  color: #ff646e;
+  font-size: 18px;
+}
+.real-collision-toast-top > strong {
+  flex: 1;
+  color: #ff777e;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.real-collision-toast-top button {
+  width: 27px;
+  height: 27px;
+  color: #c4d2df;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 5px;
+  font-size: 20px;
+  cursor: pointer;
+}
+.real-collision-toast h3 {
+  margin: 10px 0 5px;
+  color: #fff;
+  font-size: 14px;
+}
+.real-collision-toast > p {
+  margin: 0;
+  color: #ffc2c5;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.real-collision-toast-details {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(255,255,255,.045);
+  border-radius: 6px;
+}
+.real-collision-toast-details span {
+  color: #9eb0c1;
+  font-size: 9px;
+}
+.real-collision-toast-details strong {
+  color: #fff;
+  font-size: 10px;
+  text-align: right;
+}
+.real-collision-toast > small {
+  display: block;
+  margin-top: 10px;
+  color: #9aabba;
+  font-size: 8px;
+  line-height: 1.5;
+}
+@keyframes realCollisionToastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
