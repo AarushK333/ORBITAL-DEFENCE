@@ -1877,3 +1877,107 @@ body {
     width: 100%;
   }
 }
+
+
+/* REAL ORBITAL DEBRIS MONITOR */
+.real-debris-monitor {
+  margin-top: 18px;
+  padding: 20px;
+  background: rgba(7, 19, 33, 0.96);
+  border: 1px solid rgba(255, 155, 84, 0.28);
+  border-radius: 10px;
+}
+.real-debris-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.real-debris-kicker {
+  margin: 0 0 7px;
+  color: #ffad70;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+.real-debris-heading h3 {
+  margin: 0;
+  color: #eaf5ff;
+  font-size: 16px;
+  letter-spacing: 0.6px;
+}
+.real-debris-count {
+  padding: 7px 10px;
+  color: #ffad70;
+  border: 1px solid rgba(255, 155, 84, 0.35);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.real-debris-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 15px;
+}
+.real-debris-summary > div {
+  min-width: 0;
+  padding: 11px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 6px;
+}
+.real-debris-summary span,
+.real-debris-summary strong {
+  display: block;
+}
+.real-debris-summary span {
+  color: #7892aa;
+  font-size: 8px;
+  letter-spacing: 0.7px;
+}
+.real-debris-summary strong {
+  margin-top: 6px;
+  color: #f1f7ff;
+  font-size: 16px;
+}
+.real-debris-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.real-debris-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 5px;
+}
+.real-debris-group span {
+  color: #9bb0c5;
+  font-size: 9px;
+}
+.real-debris-group strong {
+  color: #ffad70;
+  font-size: 12px;
+}
+.real-debris-source,
+.real-debris-note,
+.real-debris-error {
+  margin: 12px 0 0;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.real-debris-source { color: #ffad70; }
+.real-debris-note { color: #718ba4; }
+.real-debris-error { color: #ffd98a; }
+@media (max-width: 520px) {
+  .real-debris-monitor { padding: 15px; }
+  .real-debris-summary { grid-template-columns: 1fr; }
+  .real-debris-groups { grid-template-columns: 1fr; }
+}
