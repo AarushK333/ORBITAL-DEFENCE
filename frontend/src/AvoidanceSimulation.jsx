@@ -1,6 +1,9 @@
 import { useState } from "react";
 
-export default function AvoidanceSimulation({ setActiveManeuver }) {
+export default function AvoidanceSimulation({
+  setActiveManeuver,
+  onResetManeuver,
+}) {
   const [selectedSatellite, setSelectedSatellite] =
     useState("ORBIT-01");
 
@@ -28,6 +31,10 @@ const resetManeuver = () => {
   setManeuverApplied(false);
   setManeuverResult(null);
   setActiveManeuver(null);
+
+  if (onResetManeuver) {
+    onResetManeuver();
+  }
 };
   return (
     <div className="info-panel avoidance-panel">
