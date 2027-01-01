@@ -1981,3 +1981,241 @@ body {
   .real-debris-summary { grid-template-columns: 1fr; }
   .real-debris-groups { grid-template-columns: 1fr; }
 }
+
+
+/* REAL ORBITAL COLLISION ASSESSMENT BOARD */
+.real-collision-board {
+  margin-top: 18px;
+  padding: 20px;
+  background: rgba(5, 17, 31, 0.97);
+  border: 1px solid rgba(66, 190, 220, 0.3);
+  border-radius: 10px;
+}
+.real-collision-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.real-collision-kicker {
+  margin: 0 0 7px;
+  color: #63d8ee;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.real-collision-header h3 {
+  margin: 0;
+  color: #eaf5ff;
+  font-size: 17px;
+  letter-spacing: 0.6px;
+}
+.real-collision-subtitle {
+  margin: 7px 0 0;
+  color: #829bb2;
+  font-size: 9px;
+  letter-spacing: 0.7px;
+}
+.real-collision-status {
+  padding: 7px 10px;
+  color: #72dff0;
+  border: 1px solid rgba(99,216,238,0.3);
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 800;
+}
+.real-collision-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 13px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 6px;
+}
+.real-collision-controls strong,
+.real-collision-controls span {
+  display: block;
+}
+.real-collision-controls strong {
+  color: #dcecf8;
+  font-size: 10px;
+}
+.real-collision-controls span {
+  margin-top: 5px;
+  color: #7e97ad;
+  font-size: 9px;
+}
+.real-collision-run {
+  padding: 11px 14px;
+  color: #061724;
+  background: #64d9ed;
+  border: 0;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+.real-collision-run:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.real-collision-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+.real-collision-metrics > div {
+  min-width: 0;
+  padding: 11px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 6px;
+}
+.real-collision-metrics span,
+.real-collision-metrics strong {
+  display: block;
+}
+.real-collision-metrics span {
+  color: #7f98ae;
+  font-size: 8px;
+  letter-spacing: 0.55px;
+}
+.real-collision-metrics strong {
+  margin-top: 7px;
+  color: #e8f5ff;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.real-collision-table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+}
+.real-collision-table-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  color: #cce5f4;
+  font-size: 9px;
+}
+.real-collision-table-title span {
+  color: #7e97ad;
+}
+.real-collision-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 760px;
+}
+.real-collision-table th {
+  padding: 10px;
+  color: #7894aa;
+  background: rgba(255,255,255,0.025);
+  text-align: left;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.real-collision-table td {
+  padding: 11px 10px;
+  color: #b8cada;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 9px;
+  vertical-align: middle;
+}
+.real-collision-table td strong,
+.real-collision-table td small {
+  display: block;
+}
+.real-collision-table td strong {
+  color: #e0edf7;
+  font-size: 9px;
+}
+.real-collision-table td small {
+  margin-top: 4px;
+  color: #7891a7;
+  font-size: 8px;
+}
+.real-collision-distance {
+  color: #f2f8ff !important;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.real-collision-level {
+  display: inline-block;
+  padding: 5px 7px;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.real-collision-level.high {
+  color: #ff8f8f;
+  background: rgba(255,75,75,0.12);
+  border: 1px solid rgba(255,75,75,0.3);
+}
+.real-collision-level.elevated {
+  color: #ffc078;
+  background: rgba(255,166,72,0.1);
+  border: 1px solid rgba(255,166,72,0.25);
+}
+.real-collision-level.watch {
+  color: #f5dc85;
+  background: rgba(245,220,133,0.08);
+  border: 1px solid rgba(245,220,133,0.2);
+}
+.real-collision-level.distant {
+  color: #83d7b2;
+  background: rgba(90,205,155,0.08);
+  border: 1px solid rgba(90,205,155,0.2);
+}
+.real-collision-generated {
+  margin: 12px 0 0;
+  color: #718ba3;
+  font-size: 8px;
+}
+.real-collision-message,
+.real-collision-warning {
+  margin: 12px 0 0;
+  padding: 10px;
+  color: #a8bfd1;
+  background: rgba(255,255,255,0.03);
+  border-radius: 5px;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.real-collision-warning {
+  color: #ffcf8c;
+  border: 1px solid rgba(255,184,92,0.18);
+}
+.real-collision-disclaimer {
+  margin-top: 15px;
+  padding: 12px;
+  background: rgba(255,180,80,0.045);
+  border: 1px solid rgba(255,180,80,0.14);
+  border-radius: 5px;
+}
+.real-collision-disclaimer strong {
+  color: #ffca82;
+  font-size: 8px;
+  letter-spacing: 0.8px;
+}
+.real-collision-disclaimer p {
+  margin: 6px 0 0;
+  color: #91a6b8;
+  font-size: 9px;
+  line-height: 1.65;
+}
+@media (max-width: 640px) {
+  .real-collision-board { padding: 14px; }
+  .real-collision-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .real-collision-run { width: 100%; }
+}
