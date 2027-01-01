@@ -1,5 +1,5 @@
 
-import { useRef } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -665,6 +665,51 @@ function RealSatelliteLayer({ satellites = [], onSelect }) {
 }
 
 // ==========================================
+// REAL CATALOGUED ORBITAL DEBRIS POINT CLOUD
+// ==========================================
+
+function RealDebrisLayer({ debris = [] }) {
+  const geometry = useMemo(() => {
+    const positions = [];
+
+    debris.forEach((object) => {
+      const eci = object.position?.eciPosition;
+      if (!eci) return;
+
+      const vector = new THREE.Vector3(eci.x, eci.z, -eci.y);
+      const radius = (vector.length() / 6371) * 2 + 0.025;
+      vector.normalize().multiplyScalar(radius);
+      positions.push(vector.x, vector.y, vector.z);
+    });
+
+    const nextGeometry = new THREE.BufferGeometry();
+    nextGeometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3)
+    );
+    return nextGeometry;
+  }, [debris]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  if (debris.length === 0) return null;
+
+  return (
+    <points geometry={geometry} frustumCulled={false}>
+      <pointsMaterial
+        color="#ff9b54"
+        size={0.025}
+        sizeAttenuation
+        transparent
+        opacity={0.9}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </points>
+  );
+}
+
+// ==========================================
 // MAIN ORBITAL SYSTEM
 // ==========================================
 
@@ -672,6 +717,7 @@ export default function Orbitals({
   onSelect,
   activeManeuver,
   realSatellites = [],
+  realDebris = [],
   onRealSatelliteSelect,
   trackingMode = "REAL",
 }) {
@@ -720,6 +766,10 @@ export default function Orbitals({
           satellites={realSatellites}
           onSelect={onRealSatelliteSelect}
         />
+      )}
+
+      {trackingMode === "REAL" && (
+        <RealDebrisLayer debris={realDebris} />
       )}
     </group>
   );
