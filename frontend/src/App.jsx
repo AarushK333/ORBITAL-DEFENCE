@@ -8,9 +8,10 @@ import CollisionAnalysis from "./CollisionAnalysis";
 import AvoidanceSimulation from "./AvoidanceSimulation";
 import EmergencyEventLog from "./EmergencyEventLog";
 import MissionPlanner from "./MissionPlanner";
-import { fetchISSData, fetchTrackedSatellites } from "./realSatelliteData";
+import { fetchISSData, fetchTrackedSatellites, fetchTrackedDebris } from "./realSatelliteData";
 import { calculateISSPosition, calculateSatellitePosition } from "./issPosition";
 import SatelliteIntelligence from "./SatelliteIntelligence";
+import RealDebrisMonitor from "./RealDebrisMonitor";
 import {
   connectSerialAlert,
   syncHighRiskHardware,
@@ -57,6 +58,12 @@ function App() {
   const [trackedLoading, setTrackedLoading] = useState(true);
   const [trackedErrors, setTrackedErrors] = useState([]);
   const [selectedTrackedSatelliteId, setSelectedTrackedSatelliteId] = useState("25544");
+  const [trackedDebris, setTrackedDebris] = useState([]);
+  const [trackedDebrisDisplay, setTrackedDebrisDisplay] = useState([]);
+  const [trackedDebrisPositions, setTrackedDebrisPositions] = useState([]);
+  const [trackedDebrisGroups, setTrackedDebrisGroups] = useState([]);
+  const [trackedDebrisLoading, setTrackedDebrisLoading] = useState(true);
+  const [trackedDebrisErrors, setTrackedDebrisErrors] = useState([]);
 
   const highRiskAlert = highRiskCount > 0;
 
@@ -146,6 +153,69 @@ function App() {
       isMounted = false;
     };
   }, []);
+
+  // FETCH REAL CATALOGUED DEBRIS GROUPS (CACHED FOR TWO HOURS)
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadTrackedDebris() {
+      try {
+        setTrackedDebrisLoading(true);
+        const result = await fetchTrackedDebris();
+
+        if (isMounted) {
+          setTrackedDebris(result.debris);
+          setTrackedDebrisDisplay(result.displayDebris);
+          setTrackedDebrisGroups(result.groups);
+          setTrackedDebrisErrors(result.errors);
+        }
+      } catch (error) {
+        if (isMounted) setTrackedDebrisErrors([error.message]);
+      } finally {
+        if (isMounted) setTrackedDebrisLoading(false);
+      }
+    }
+
+    loadTrackedDebris();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // PROPAGATE A BALANCED VISUAL SAMPLE OF REAL DEBRIS ONCE PER SECOND.
+  // The full catalogue remains available for counts; only a limited sample
+  // is drawn to keep the 3D scene responsive.
+  useEffect(() => {
+    if (trackedDebrisDisplay.length === 0) {
+      setTrackedDebrisPositions([]);
+      return;
+    }
+
+    function updateDebrisPositions() {
+      const positions = [];
+
+      trackedDebrisDisplay.forEach((object) => {
+        try {
+          const position = calculateSatellitePosition(object.omm);
+          if (position?.eciPosition) {
+            positions.push({
+              noradId: object.noradId,
+              groupKey: object.groupKey,
+              position,
+            });
+          }
+        } catch (error) {
+          // Skip an individual element set that cannot currently propagate.
+        }
+      });
+
+      setTrackedDebrisPositions(positions);
+    }
+
+    updateDebrisPositions();
+    const interval = setInterval(updateDebrisPositions, 1000);
+    return () => clearInterval(interval);
+  }, [trackedDebrisDisplay]);
 
   // PROPAGATE EACH CACHED ORBITAL ELEMENT SET LOCALLY ONCE PER SECOND
   useEffect(() => {
@@ -603,6 +673,7 @@ function App() {
                   trackingMode={trackingMode}
                   issOmm={issData?.omm}
                   realSatellites={trackedSatellites.map((satellite) => ({ ...satellite, position: trackedPositions[String(satellite.noradId)] }))}
+                  realDebris={trackedDebrisPositions}
                   onRealSatelliteSelect={setSelectedTrackedSatelliteId}
                 />
               </Canvas>
@@ -680,6 +751,14 @@ function App() {
               errors={trackedErrors}
               selectedId={selectedTrackedSatelliteId}
               onSelect={setSelectedTrackedSatelliteId}
+            />
+
+            <RealDebrisMonitor
+              totalCount={trackedDebris.length}
+              displayedCount={trackedDebrisPositions.length}
+              groups={trackedDebrisGroups}
+              loading={trackedDebrisLoading}
+              errors={trackedDebrisErrors}
             />
             </>
             )}
